@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shin Universe</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Tiny5&family=M+PLUS+1:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: the SHIN game hub at night; chill, roomy, few words, every line spoken in Japanese then translated like subtitles
+   IDEA: a game hub menu: big neon tiles open their own screens, with a back button
+   PICTURE: rainy pixel skyline with neon kanji; a glowing hex type wheel; each screen has its own colour
+   COLOUR and TYPE: deep night base, one neon colour per screen (cyan, red, violet, gold, magenta, green, orange); DotGothic16 + Tiny5 pixel, M PLUS 1 for reading
+   LAYOUT: hub grid of tiles; screens = hero band + 3-6 big cards that open a side sheet */
+:root{color-scheme:dark;--bg:#0d0916;--bg2:#160f24;--card:#1d1530;--line:#33284a;--ink:#f3eefb;--mute:#b9b0cc;--ac:#ff3a4a}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.7 "M PLUS 1",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"DotGothic16","M PLUS 1",monospace;font-weight:400;margin:0}
+p{margin:0 0 14px;max-width:62ch}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--ac);outline-offset:3px}
+.px{font-family:"Tiny5",monospace;letter-spacing:.08em}
+.wrap{max-width:1180px;margin:0 auto;padding:0 max(5vw,18px)}
+.pix{border-radius:6px}
+.view{display:none}.view.on{display:block;animation:vin .45s ease}
+@keyframes vin{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<style>
+.bar{position:sticky;top:0;z-index:30;background:rgba(13,9,22,.9);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.bar .in{display:flex;align-items:center;gap:10px;max-width:1180px;margin:0 auto;padding:10px max(5vw,18px);min-height:64px}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font-family:"DotGothic16";font-size:22px}
+.logo b{color:#ff3a4a;font-weight:400;font-size:26px;text-shadow:0 0 12px #ff3a4a}
+.back{display:none;min-height:44px;padding:8px 14px;border:1px solid var(--line);background:var(--card);border-radius:10px;align-items:center;gap:8px}
+.back.on{display:inline-flex}
+.bar .sp{flex:1}
+.bar .ap{min-height:44px;padding:9px 18px;border-radius:10px;background:#ff3a4a;color:#fff;text-decoration:none;font-weight:700;display:inline-flex;align-items:center}
+</style>
+<div class="bar"><div class="in">
+<button class="back" id="back" aria-label="Back">← <span id="backl">Hub</span></button>
+<a class="logo" href="#"><b>神</b>SHIN</a>
+<span class="sp"></span>
+<a class="ap" href="#apply">Apply</a>
+</div></div>
+
+<style>
+.hero{position:relative;min-height:min(78vh,700px);overflow:hidden;display:grid;align-items:end;background:linear-gradient(#07050e,#1b0f2e 60%,#2b0f2a)}
+.hero svg,.hero canvas{position:absolute;inset:0;width:100%;height:100%}
+.hero canvas{pointer-events:none}
+.hero::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px);pointer-events:none}
+.hero .txt{position:relative;z-index:2;padding-bottom:clamp(40px,8vh,80px)}
+.hero h1{font-size:clamp(52px,11vw,120px);line-height:.92;text-shadow:0 0 30px rgba(255,58,74,.6),4px 4px 0 #000}
+.hero h1 span{color:#ff3a4a}
+.pill{display:inline-block;padding:6px 12px;border:1px solid #ff3a4a;color:#ff3a4a;background:rgba(0,0,0,.5);font-size:13px;margin-bottom:16px}
+.sub{display:block;margin:16px 0 0;max-width:640px}
+.sub .s1{display:block;font-family:"DotGothic16";font-size:13px;color:var(--mute);min-height:1.4em;opacity:.8}
+.sub .s2{display:block;font-family:"DotGothic16";font-size:clamp(20px,2.6vw,26px);line-height:1.35;min-height:1.4em;color:var(--ink);text-shadow:0 2px 8px #000}
+.sub .s2 .g{color:var(--ac);opacity:.85}
+.hbtn{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
+.btn{display:inline-flex;align-items:center;min-height:50px;padding:12px 22px;border:1px solid var(--line);background:rgba(29,21,48,.9);color:var(--ink);text-decoration:none;font-weight:700}
+.btn.red{background:#ff3a4a;border-color:#ff3a4a;color:#fff}
+.btn:hover{filter:brightness(1.12)}
+</style>
+<section class="view" id="v-hub">
+<header class="hero">
+<svg id="sky" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
+<canvas id="rain" aria-hidden="true"></canvas>
+<div class="wrap txt">
+<div class="pill px pix">KAIJIN-NET // PUBLIC ACCESS</div>
+<h1>SHIN<br><span>UNIVERSE</span></h1>
+<span class="sub" data-jp="魂を生かす力。それが「神」だ。" data-en="The force that keeps your soul alive. That is Shin."></span>
+<div class="hbtn"><button class="btn red pix" id="talk">Talk to the guide</button><a class="btn pix" href="#world">Start exploring</a></div>
+</div>
+</header>
+
+<style>
+.hub{padding:clamp(40px,6vw,80px) 0 clamp(60px,8vw,100px)}
+.hub h2{font-size:clamp(28px,4vw,40px);margin-bottom:8px}
+.hub .lead{color:var(--mute);margin-bottom:28px}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}@media(max-width:900px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.tile.last{grid-column:span 2}}@media(max-width:560px){.tiles{grid-template-columns:minmax(0,1fr)}.tile.last{grid-column:auto}}
+.tile{position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-height:200px;padding:22px;text-decoration:none;color:var(--ink);background:linear-gradient(160deg,color-mix(in srgb,var(--c) 30%,#1d1530),#140e22 70%);overflow:hidden;transition:transform .25s,filter .25s}
+.tile{border:2px solid color-mix(in srgb,var(--c) 60%,transparent);box-shadow:0 0 0 1px #000,0 10px 30px -12px var(--c)}
+.tile .kj{position:absolute;right:14px;top:4px;font-family:"DotGothic16";font-size:96px;line-height:1;color:var(--c);opacity:.9;text-shadow:0 0 22px var(--c);transition:transform .3s}
+.tile .no{font-size:12px;color:var(--c)}
+.tile h3{font-size:28px;line-height:1.1;margin:4px 0 4px}
+.tile span.d{color:var(--mute);font-size:15px;line-height:1.45;max-width:24ch}
+.tile:hover,.tile:focus-visible{transform:translateY(-4px);filter:brightness(1.15)}
+.tile:hover .kj{transform:scale(1.08) rotate(-4deg)}
+.tile.big{grid-column:span 2}
+@media(max-width:560px){.tile.big{grid-column:auto}.tile{min-height:160px}.tile .kj{font-size:76px}}
+</style>
+<div class="wrap hub">
+<h2>Where do you want to go?</h2>
+<p class="lead">Pick a screen. You can always come back here.</p>
+<div class="tiles" id="tiles"></div>
+</div>
+</section>
+
+<style>
+.ph{position:relative;padding:clamp(48px,8vw,96px) 0 clamp(36px,5vw,56px);overflow:hidden;background:radial-gradient(ellipse at 85% 0%,color-mix(in srgb,var(--ac) 38%,transparent),transparent 60%),linear-gradient(180deg,#120c1f,var(--bg))}
+.ph .bigk{position:absolute;right:max(3vw,10px);top:10px;font-family:"DotGothic16";font-size:clamp(140px,24vw,300px);line-height:1;color:var(--ac);opacity:.16;text-shadow:0 0 40px var(--ac);pointer-events:none}
+.ph .no{color:var(--ac);font-size:13px}
+.ph h2{font-size:clamp(40px,7vw,76px);line-height:1;margin:8px 0 0;text-shadow:3px 3px 0 #000}
+.ph .lead{font-size:19px;color:var(--ink);margin-top:22px;max-width:52ch}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.chip{padding:8px 14px;border:1px solid color-mix(in srgb,var(--ac) 60%,transparent);background:color-mix(in srgb,var(--ac) 12%,transparent);font-size:14px}
+.body{padding-top:clamp(20px,4vw,40px);padding-bottom:clamp(70px,9vw,110px)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px}
+.cd{text-align:left;display:flex;gap:18px;align-items:flex-start;padding:26px;background:var(--card);border:0;position:relative;transition:transform .2s,background .2s;min-height:130px}
+.cd::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:4px;background:var(--ac);box-shadow:0 0 12px var(--ac)}
+.cd .k{font-family:"DotGothic16";font-size:44px;line-height:1;color:var(--ac);flex:none;width:52px;text-align:center;text-shadow:0 0 14px var(--ac)}
+.cd b{display:block;font-size:20px;font-weight:700;line-height:1.3}
+.cd span.s{display:block;color:var(--mute);font-size:15px;margin-top:6px;line-height:1.5}
+.cd .go{position:absolute;right:16px;bottom:12px;font-size:12px;color:var(--ac)}
+.cd:hover{transform:translateY(-3px);background:#251b3b}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:0 0 26px}
+.stats div{background:var(--card);padding:22px 18px}
+.stats b{display:block;font-family:"DotGothic16";font-weight:400;font-size:clamp(30px,5vw,48px);line-height:1;color:var(--ac);text-shadow:0 0 16px var(--ac)}
+.stats span{color:var(--mute);font-size:14px;line-height:1.4;display:block;margin-top:8px}
+@media(max-width:520px){.stats{grid-template-columns:minmax(0,1fr)}}
+.sec{font-size:13px;color:var(--ac);margin:40px 0 16px}
+.mapw{background:#0a0714;border:1px solid var(--line);overflow:hidden}
+.map{width:100%;display:block}
+.mdot{cursor:pointer}.mdot:hover circle,.mdot:focus circle{fill:#fff}.mdot:focus{outline:none}
+.mlist{display:grid;gap:10px}
+.mrow{display:grid;grid-template-columns:2.4em minmax(0,1.3fr) minmax(0,1fr) 5em;gap:14px;align-items:center;text-align:left;padding:16px 18px;background:var(--card);border:0;min-height:64px;transition:background .2s}
+.mrow:hover{background:#251b3b}
+.mrow .rk{font-family:"DotGothic16";font-size:26px;color:var(--ac);text-align:center}
+.mrow .mn b{display:block;font-size:17px}.mrow .mn span{display:block;font-size:13px;color:var(--mute);line-height:1.4}
+.mrow .mb{height:10px;background:#0b0813;border-radius:2px;overflow:hidden}.mrow .mb i{display:block;height:100%;background:linear-gradient(90deg,#5ef6ff,#c98aff);box-shadow:0 0 8px #5ef6ff}
+.mrow .mp{font-family:"Tiny5";text-align:right;white-space:nowrap;color:var(--ac)}
+@media(max-width:600px){.mrow{grid-template-columns:2em minmax(0,1fr) 4.4em}.mrow .mb{grid-column:2/4;grid-row:2}}
+</style>
+<section class="view" id="v-page"><div class="ph" id="ph"></div><div class="wrap body" id="pbody"></div></section>
+
+<style>
+.tw{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(24px,4vw,56px);align-items:center}
+@media(max-width:880px){.tw{grid-template-columns:minmax(0,1fr)}}
+.wheel{width:100%;max-width:600px;margin:0 auto;aspect-ratio:1/1}
+.wheel svg{width:100%;height:100%;overflow:visible}
+.hx{cursor:pointer}
+.hx .in{transition:transform .4s cubic-bezier(.2,.9,.3,1.4),opacity .35s}
+.hx text{pointer-events:none}
+.hx.sel .in{transform:scale(1.14)}
+.hx.sel .ring{animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.25}}
+.tcard{background:var(--card);padding:28px;position:relative;overflow:hidden;min-height:380px}
+.tcard .gk{position:absolute;right:-6px;top:-24px;font-family:"DotGothic16";font-size:200px;line-height:1;opacity:.13;pointer-events:none}
+.tcard h3{font-size:clamp(32px,4vw,42px);line-height:1.05}
+.tcard p{color:var(--mute);margin-top:14px}
+.meter{display:grid;gap:9px;margin:20px 0 22px}
+.mr{display:grid;grid-template-columns:8.6em minmax(0,1fr) 3.2em;gap:12px;align-items:center;font-size:14px}
+.seg{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px;height:12px}
+.seg i{background:#0b0813}
+.mr .n{text-align:right;font-family:"Tiny5";white-space:nowrap}
+.open{display:inline-flex;align-items:center;min-height:50px;padding:12px 20px;font-weight:700;text-decoration:none;color:#0d0916}
+.tnote{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin-top:36px}
+.ex{background:var(--card);padding:22px 24px;position:relative}
+.ex::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:4px;background:var(--ac)}
+.ex .px{font-size:12px;color:var(--ac)}
+.ex p{margin:6px 0 0;color:var(--ink)}
+</style>
+
+<style>
+.sheet{position:fixed;inset:0;z-index:55;display:none}
+.sheet.on{display:block}
+.sheet .sh{position:absolute;inset:0;background:rgba(5,3,10,.7);backdrop-filter:blur(4px)}
+.sheet .pn{position:absolute;right:0;top:0;bottom:0;width:min(520px,100%);background:var(--bg2);border-left:2px solid var(--ac);padding:26px clamp(20px,4vw,40px) 40px;overflow-y:auto;animation:sl .38s cubic-bezier(.2,.9,.3,1)}
+@keyframes sl{from{transform:translateX(100%)}to{transform:none}}
+@media(max-width:640px){.sheet .pn{top:auto;max-height:88vh;width:100%;border-left:0;border-top:2px solid var(--ac);animation-name:su}}
+@keyframes su{from{transform:translateY(100%)}to{transform:none}}
+.pn .x{min-height:44px;padding:8px 14px;border:1px solid var(--line);background:var(--card);margin-bottom:22px}
+.pn .k{font-family:"DotGothic16";font-size:80px;line-height:1;color:var(--ac);text-shadow:0 0 22px var(--ac)}
+.pn h3{font-size:34px;line-height:1.1;margin:10px 0 18px}
+.pn p{color:var(--mute)}
+.pn p b{color:var(--ink);font-weight:700}
+</style>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shh"><div class="sh" id="shb"></div><div class="pn"><button class="x" id="shx">← Close</button><div class="k" id="shk"></div><h3 id="shh"></h3><div id="shc"></div></div></div>
+
+<style>
+.form{display:grid;gap:20px;max-width:720px}
+.fld label,.fld legend{display:block;font-weight:700;margin-bottom:8px}
+.fld small{display:block;color:var(--mute);font-size:14px;margin-top:6px}
+.fld input[type=text],.fld input[type=number],.fld select,.fld textarea{width:100%;font:16px "M PLUS 1",sans-serif;color:var(--ink);background:#0a0712;border:1px solid var(--line);padding:13px 15px;min-height:50px}
+.fld textarea{min-height:130px;resize:vertical}
+.fld fieldset{border:0;padding:0;margin:0}
+.chk{display:flex;gap:12px;align-items:flex-start;padding:8px 0;cursor:pointer;font-weight:400!important}
+.chk input{width:22px;height:22px;flex:none;margin-top:3px;accent-color:#ff3a4a}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+@media(max-width:560px){.row2{grid-template-columns:minmax(0,1fr)}}
+.err{color:#ff3a4a;font-size:15px;min-height:1.2em}
+.out{display:none;margin-top:24px;max-width:720px}.out.show{display:block;animation:vin .4s ease}
+.out pre{white-space:pre-wrap;background:#0a0712;border:1px solid var(--line);padding:18px;font:15px/1.6 "M PLUS 1",sans-serif;color:var(--ink);max-height:380px;overflow:auto}
+.warn{border:2px solid #ff3a4a;background:rgba(255,58,74,.08);padding:22px 24px;margin-top:22px}
+.warn b{color:#ff3a4a}
+.dmq{font-size:20px;line-height:1.55;border-left:4px solid var(--ac);padding-left:18px;margin:26px 0;max-width:56ch}
+</style>
+
+<style>
+.gd{position:fixed;inset:0;z-index:70;background:rgba(5,3,10,.85);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;padding:18px}
+.gd.on{display:flex}
+.gbox{width:min(580px,100%);background:var(--bg2);border:2px solid #ff3a4a;padding:30px;box-shadow:0 0 70px rgba(255,58,74,.3);animation:vin .4s ease}
+.gbox .who{color:#ff3a4a;font-size:13px}
+.gbox .sub .s2{font-size:24px}
+.gbox .bt{color:var(--mute);margin-top:14px;font-size:16px}
+.opts{display:grid;gap:10px;margin-top:22px}
+.opts button{text-align:left;min-height:52px;padding:12px 18px;border:1px solid var(--line);background:var(--card)}
+.opts button:hover{border-color:#ff3a4a;background:#251b3b}
+.tour{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:40;width:min(600px,calc(100% - 24px));background:var(--bg2);border:2px solid #ff3a4a;padding:14px 16px;display:none;gap:12px;align-items:center;box-shadow:0 10px 40px #000}
+.tour.on{display:flex;animation:vin .35s ease}
+.tour p{margin:0;font-size:15px;line-height:1.45}
+.tour .s{color:#ff3a4a;font-size:12px}
+.tour button{flex:none;min-height:44px;padding:8px 14px;border:1px solid var(--line);background:var(--card)}
+.tour button.n{background:#ff3a4a;border-color:#ff3a4a;color:#fff;font-weight:700}
+.fab{position:fixed;right:16px;bottom:16px;z-index:45;min-height:54px;padding:12px 20px;border:2px solid #5ef6ff;background:var(--bg2);color:#5ef6ff;font-weight:700;box-shadow:0 0 26px rgba(94,246,255,.3)}
+body.touring .fab{bottom:120px}
+.chat{position:fixed;right:16px;bottom:84px;z-index:50;width:min(410px,calc(100% - 32px));height:min(580px,calc(100vh - 120px));background:var(--bg2);border:2px solid #5ef6ff;display:none;flex-direction:column;overflow:hidden;box-shadow:0 20px 60px #000}
+.chat.on{display:flex;animation:vin .3s ease}
+.ch{padding:14px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+.ch b{font-family:"DotGothic16";font-weight:400;font-size:19px;color:#5ef6ff}
+.ch small{color:var(--mute);display:block;font-size:12px}
+.ch button{margin-left:auto;min-width:44px;min-height:44px;border:0;background:none;font-size:24px;color:var(--mute)}
+.msgs{flex:1;overflow-y:auto;padding:16px;display:grid;gap:12px;align-content:start}
+.m{max-width:88%;padding:11px 14px;font-size:15px;line-height:1.55;white-space:pre-wrap}
+.m.b{background:var(--card);border-left:3px solid #5ef6ff}
+.m.u{background:#ff3a4a;color:#fff;justify-self:end}
+.sug{display:flex;flex-wrap:wrap;gap:6px;padding:0 14px 10px}
+.sug button{font-size:13px;padding:8px 11px;border:1px solid var(--line);background:var(--card);min-height:38px}
+.ci{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line)}
+.ci input{flex:1;font:16px "M PLUS 1",sans-serif;color:var(--ink);background:#0a0712;border:1px solid var(--line);padding:10px 12px;min-height:48px}
+.ci button{min-height:48px;padding:0 18px;border:0;background:#5ef6ff;color:#0d0916;font-weight:800}
+footer{padding:36px max(5vw,18px);text-align:center;color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
+</style>
+<footer><span style="font-family:DotGothic16;font-size:24px;color:#ff3a4a">神</span><br>Shin Universe · a world by JP</footer>
+
+<div class="gd" id="gd" role="dialog" aria-modal="true" aria-label="Guide"><div class="gbox pix">
+<div class="who px">GUIDE // 案内</div>
+<span class="sub" id="gsub"></span>
+<div class="bt" id="gbody"></div>
+<div class="opts" id="gopts"></div>
+</div></div>
+<div class="tour" id="tour" aria-live="polite"><div style="flex:1"><div class="s px" id="tstep"></div><p id="ttext"></p></div><button id="tx">Exit</button><button class="n" id="tn">Next</button></div>
+<button class="fab pix" id="fab">Ask about Shin</button>
+<div class="chat" id="chat" role="dialog" aria-label="Ask about Shin">
+<div class="ch"><div><b>案内 · Guide</b><small id="cmode">Quick answers about the basics</small></div><button id="cclose" aria-label="Close">×</button></div>
+<div class="msgs" id="msgs"></div><div class="sug" id="sug"></div>
+<form class="ci" id="cf"><input id="cin" placeholder="e.g. What is Jin?" autocomplete="off" aria-label="Your question"><button>Ask</button></form>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const RM=matchMedia("(prefers-reduced-motion:reduce)").matches;
+
+/* Japanese -> English subtitle decode */
+const GL="アイウエオカキクケコサシスセソタチツテトナニヌネノ01#%&*<>";
+const runs=new WeakMap();
+const decode=el=>{if(!el)return;const jp=el.dataset.jp,en=el.dataset.en;el.innerHTML='<span class="s1"></span><span class="s2"></span>';const a=el.querySelector(".s1"),b=el.querySelector(".s2");
+if(RM){a.textContent=jp;b.textContent=en;return}
+const id={};runs.set(el,id);let i=0;
+const typeJ=()=>{if(runs.get(el)!==id)return;i++;b.textContent=jp.slice(0,i);if(i<jp.length)setTimeout(typeJ,60);else setTimeout(trans,650)};
+const trans=()=>{if(runs.get(el)!==id)return;a.textContent=jp;let r=0;const step=()=>{if(runs.get(el)!==id)return;r+=2;const done=en.slice(0,r);let g="";for(let k=0;k<Math.min(4,en.length-r);k++)g+=GL[Math.random()*GL.length|0];b.innerHTML=esc(done)+'<span class="g">'+esc(g)+'</span>';if(r<en.length)setTimeout(step,22);else b.textContent=en};step()};
+typeJ()};
+
+/* data */
+const PAGES={
+world:{k:"世界",no:"01",t:"The World",c:"#5ef6ff",d:"2107. Megacities, neon and cyberware, all over the globe.",jp:"二一〇七年。都市は空まで積み重なった。",en:"2107. The cities have stacked themselves up to the sky.",lead:"A cyberpunk future. Our story isn't stuck in one city: it travels around the whole world.",chips:["Year 2107","10.2 billion people","11 megacities","Cyberware"],cards:[
+["都","The 11 Megacities","Open the map →","#megacities"],
+["旅","A world to travel","Arcs tied to places","The story moves around <b>the whole world</b>. Some arcs are tied to specific places, but your characters travel. Where you go next can depend on your choices."],
+["機","Cyberware","Steel meets soul","Artificial limbs, implants, body modification, advanced weapons and AI are part of everyday life in many places. <b>Cyberware isn't automatically better than Shin, and Shin isn't automatically better than cyberware.</b> How they interact is part of the fun."],
+["貧","Rich and poor","Not everyone made it","The world is highly developed in energy, food production and fighting climate change. But <b>countries themselves have barely changed in 70 years</b>, apart from technology. The megacities are where the real progress happens, and <b>poor regions still exist</b>. The average person in a megacity can only afford a tiny apartment."],
+["Ω","The Omega Genome","Superpowers, made in a lab","Afraid of Shin, the US government created the <b>Omega Genome</b>: it activates a gene that can unlock powers. They can be anything, from completely useless to Superman-level. It's extremely dangerous for the body: <b>about 97% of attempts fail</b>, only around a quarter of the successful ones get a truly useful power, and very few become truly terrifying. The US military already uses it."],
+["人","Who you play","No races. No classes.","The rules are built on D&amp;D, but <b>the world isn't</b>. There are no fantasy races and no classes. Everyone is a human in this world, and every character walks their own path with Shin. Supernatural creatures exist, but you can't play them."]]},
+shin:{k:"神",no:"02",t:"Shin",c:"#ff3a4a",d:"The energy that keeps your soul alive.",jp:"神は、魂の血だ。",en:"Shin is the blood of the soul.",lead:"Shin is to your soul what blood is to your body. It's not combat mana. It's part of who you are, and learning to control it changes everything.",chips:["Spiritual energy","Ancient art","Mostly secret"],stats:[["~10%","of people sometimes see Shin"],["~2%","can use Shin or have touched it"],["<2%","are real Shin fighters"]],cards:[
+["古","Where it comes from","An art that was lost","Shin began as an <b>ancient Asian art</b>. It was forgotten for a long time, rediscovered, and over the last century it has spread across the whole world. Where Shin truly comes from is one of this world's mysteries."],
+["秘","Does the world know?","Heard of. Rarely seen.","Many people know about Shin from the news, but most can't see it, so plenty don't believe in it. <b>Most of what happens with Shin is kept secret</b>, because if everyone knew what these powers can do, the world would feel far more dangerous."],
+["学","How you learn it","Clans, teachers, licenses","Old <b>clans</b> and rich families have carried Shin in their bloodlines for generations, along with ancient artifacts. Others find teachers, or take the hardest road: the Kaijin path."],
+["基","The basics","Many small foundations","There are <b>many basic Shin abilities</b>, like sensing Shin, hiding your presence or protecting your body. You don't need all of them, but many become the foundation for everything you build later."]]},
+types:{k:"型",no:"03",t:"Shin Types",c:"#c98aff",d:"Eight types on a wheel, plus Jin. Tap to explore.",jp:"己の型を知れ。",en:"Know your type.",lead:"Every Shin user has a main type. The closer another type sits on the wheel, the better you can master it.",chips:["Own type 100%","Neighbours 80%","Opposite 20%"]},
+kaijin:{k:"怪",no:"04",t:"The Kaijin Path",c:"#ffd040",d:"From the arena to the most valuable license in the world.",jp:"道は一つじゃない。だが、これが一番険しい。",en:"There's more than one path. This one is the hardest.",lead:"Three steps. Each one harder than the last.",chips:["ISC","Kaijin Exam","Kaijin License"],cards:[
+["壱","Step 1: The ISC","The Olympics of Shin","A huge competition held <b>every year</b>, like the Olympics of the Shin world. Finish in the <b>top 500</b> and you earn your shot at the Kaijin Exam."],
+["弐","Step 2: The Kaijin Exam","Not just a fight","A test of whether you're allowed to become a Kaijin at all. It's run by the <b>Kaijin Organization</b>, and it's about far more than who hits hardest."],
+["参","Step 3: The License","Doors open everywhere","The Kaijin License makes learning Shin <b>far easier</b>, and it comes with discounts, luxury travel and access to <b>Kaijin-Net</b>, a private internet only license holders can use. That's why so many people want it."]]},
+powers:{k:"力",no:"05",t:"Powers",c:"#ff6ad5",d:"Your own ability, pacts, Youkai and the factions.",jp:"力には、必ず代償がある。",en:"Power always comes at a price.",lead:"This is only the surface. Advanced abilities, cyberware interactions and many more systems wait in the campaign.",chips:["Shiki-Genkai","Pacts","Youkai","Factions"],cards:[
+["式","Shiki-Genkai","Your personal ability","Every Shin fighter has a Shiki-Genkai: the <b>core theme</b> of your ability, not a single attack. All your techniques grow out of it. Your soul adapts to it on its own, so it fits who you are. Someone who works with electricity and gets shocked a lot might end up with <b>Lightning</b>. Your type decides how you use it.<br><br><b>Smart beats strong:</b> a weaker ability can win if you understand its rules deeply."],
+["契","Pacts","Binding deals","A pact sounds like this: <b>“I won't do this, so you won't do that.”</b> Everyone has to agree completely voluntarily and know exactly what they're agreeing to. Nobody can be forced. You need a pact master or the skill yourself. Breaking a pact brings the agreed penalty, from something small to losing Shin or death."],
+["妖","Youkai","What lives in the dark","Supernatural beings tied to Shin. They can be born from dead Shin and negative spiritual energy. <b>Most people can't see them</b>, so they live right in the middle of society."],
+["議","The Shin Council","The government of Shin","Something like the government of the Shin world. What it decides affects every Shin user."],
+["家","The Five Great Clans","Old blood, old secrets","Families that carried Shin long before the world remembered it, with bloodlines and artifacts passed down for generations."],
+["狩","Tenshikan no Yokai & SCD","Hunters and investigators","<b>Tenshikan no Yokai</b> hunts and exorcises Youkai. The <b>SCD</b> (Shin Crime Department) investigates crimes involving Shin. What each of them really wants is for you to find out."]]},
+campaign:{k:"卓",no:"06",t:"How We Play",c:"#6dff8a",d:"Discord voice, weekends, 16+.",jp:"選択には、必ず結果が伴う。",en:"Every choice has consequences.",lead:"There's a storyline of connected story points, but you decide what you do, and the story can bend because of you.",chips:["Discord voice","Sat & Sun ~18:00 UTC+1","~6 h sessions","Modified D&D 5.5e","16+"],cards:[
+["時","When","Weekends, around 18:00","Main sessions are on <b>Saturday and Sunday around 18:00 German time (UTC+1)</b>. Sometimes a bit earlier or later, earlier preferred. Now and then we play a spontaneous session during the week."],
+["長","How long","About 6 hours","A normal session is <b>about 6 hours</b>, sometimes only 3. Our record is 14 hours, but only because everyone was having too much fun to stop. That's not normal."],
+["賽","Rules","Modified D&D 5.5e","Our rules are built on <b>D&amp;D 5.5e (the 2024 rules)</b>, but heavily altered to fit Shin. You roll d20s and play with <b>our own custom character sheet</b>, with stats of its own. Don't worry about learning it beforehand: you'll learn it at the table."],
+["約","What we expect","Be there. Play.","You should make <b>about 80%</b> of the weekend sessions. Everyone misses one sometimes, but if it happens all the time, the party is never complete. <b>If you can't commit to that, please don't apply.</b><br><br>Play actively: roleplay, bring ideas, take notes, pay attention and care about the story. Experience is welcome, but not required, as long as you really want to play and learn."],
+["道","The story","Your choices matter","You're the main characters, in a world big enough to make you feel like ants. <b>Plot armor is thin.</b> Decisions get punished when they should."]]},
+dm:{k:"主",no:"07",t:"Your DM",c:"#ff9a3a",d:"JP, the DM and game designer behind Shin.",jp:"殺したくはない。だが、躊躇もしない。",en:"I don't want to kill you. But I won't hesitate.",lead:"JP: DM & game designer of Shin.",chips:["10 years designing games","5 years running campaigns","Hard but fair"]},
+apply:{k:"志",no:"08",t:"Apply",c:"#ff3a4a",d:"Want a seat at the table?",jp:"準備はいいか？",en:"Are you ready?",lead:"Fill this in, copy your finished application and send it to JP in the Discord chat where you got this link.",chips:["16+","Weekends","Active players"]}};
+PAGES.megacities={k:"都",no:"01·A",t:"The Megacities",c:"#5ef6ff",jp:"十一の巨大都市。世界の一割が、そこに生きる。",en:"Eleven megacities. A tenth of the world lives inside them.",lead:"Big cities with towers and many levels exist everywhere. But only eleven places are true megacities: complexes so huge you can barely grasp them.",chips:["11 megacities","~12% of humanity","1.2 billion people"]};
+const MEGA=[
+["Kanto Megacity","Tokyo / Yokohama, Japan",186.4,"A gigantic vertical city with many levels and extremely advanced cyberware. The biggest of them all.",139.7,35.7],
+["Veyra","North Pacific Ocean",156.8,"An island turned entirely into a city, in the middle of the Pacific. It feels like a continent of its own. Most people are born there and never leave, because they never need to. Countless levels and very rich cyberware.",-165,27],
+["Pearl Delta","Shenzhen / Guangzhou, China",143.6,"Industry, technology and trade, grown together into one metropolis.",114,22.5],
+["New Lagos","Lagos, Nigeria",118.3,"Africa's economic center, with an artificially extended coastline.",3.4,6.5],
+["Nile Crown","Cairo, Egypt",104.8,"A megacity along the Nile, surrounded by almost uninhabitable desert. It reaches the sea and has the largest docks and the biggest sea trade in the world.",31.2,30],
+["Nusantara Stack","Jakarta, Indonesia",96.7,"Partly flooded, with living and industrial levels built on top of each other.",106.8,-6.2],
+["São Paulo Prime","São Paulo, Brazil",92.4,"A massive urban jungle with lower sectors that are hard to control. The highest crime rate of all megacities, and the most tied to nature.",-46.6,-23.5],
+["Mexico Vertical","Mexico City, Mexico",87.2,"Densely packed towers built over old, partly sunken districts.",-99.1,19.4],
+["Rhein-Megaplex","Frankfurt / Rhein-Main, Germany",81.9,"Frankfurt, Darmstadt, Mainz and Wiesbaden have merged into one insanely huge city. For scale: in 2026, all of Germany had about 83 million people.",8.7,50.1],
+["Bosphorus Gate","Istanbul, Türkiye",74.6,"A militarily and economically vital megacity between Europe and Asia.",29,41],
+["Mumbai Nexus","Mumbai, India",71.3,"An overcrowded coastal city with floating districts and huge corporate centers. India's only megacity. India still has the largest population on Earth, but outside Mumbai Nexus the country is very poor.",72.8,19]];
+const ORDER=["world","shin","types","kaijin","powers","campaign","dm","apply"];
+const T=[
+{s:"vitalization",k:"V",n:"Vitalization",c:"#6dff8a",jp:"肉体こそ、武器だ。",en:"Your body is the weapon.",d:"Shapes, changes and strengthens Shin inside and close around your own body. Everything your body is and does is your field.",ex:["A lightning user wraps their own body in lightning to move and strike faster.","A fighter hardens fists and skin with Shin and trades blows with steel."]},
+{s:"reinforcement",k:"R",n:"Reinforcement",c:"#e4e8f0",jp:"ただの刃を、刃以上に。",en:"Make a plain blade more than a blade.",d:"Strengthens objects that already exist. Where Vitalization works on your body, Reinforcement works on what you hold and touch.",ex:["A normal sword, reinforced with Shin, cuts through a steel door.","A collapsing wall holds just long enough for everyone to get out."]},
+{s:"transformation",k:"T",n:"Transformation",c:"#ff6ad5",jp:"神を、別の物の姿へ。",en:"Give Shin the shape of something else.",d:"Turns your Shin into an imitation of a concrete thing, like a car or a ladder. You don't truly create the object, you imitate it.",ex:["Shin takes the shape of a motorbike and races across the rooftops.","Shin becomes a grappling hook to climb a tower."]},
+{s:"materialization",k:"M",n:"Materialization",c:"#ff9a3a",jp:"無から、形あるものを。",en:"Something solid, out of nothing.",d:"Creates real, physical objects and constructs out of Shin.",ex:["A blade forged from pure Shin in the middle of a fight.","A wall appears between the party and a hail of bullets."]},
+{s:"transmutation",k:"T",n:"Transmutation",c:"#b77bff",jp:"神に、新たな性質を。",en:"Give your Shin new properties.",d:"Gives your Shin the properties of something else. If your theme is fire, your whole Shin can become fire.",ex:["Shin turns into flame, then gets fired off with Emission.","Shin becomes elastic and sticky, clinging to whatever it hits."]},
+{s:"emission",k:"E",n:"Emission",c:"#4d8bff",jp:"離れても、力は衰えない。",en:"Distance doesn't weaken it.",d:"Projects raw Shin out of your body. Normally Shin weakens the moment it leaves you. Emission is the exception: it stays at full strength over distance and time, and it can be left behind to keep working without you.",ex:["A shot of raw Shin crosses a whole rooftop and still hits at full force.","A Shin mark left at a doorway blasts hours later."]},
+{s:"manipulation",k:"M",n:"Manipulation",c:"#5ef6ff",jp:"在るものを、意のままに。",en:"Bend what already exists to your will.",d:"Takes control of things that already exist. If your theme is plants, you control plants. Manipulation can't create things on its own.",ex:["The roots of a city park grab and hold a target.","Water from a burst pipe moves like a whip."]},
+{s:"catalyzation",k:"C",n:"Catalyzation",c:"#ffd040",jp:"小さな火を、業火に。",en:"Turn a small flame into an inferno.",d:"Amplifies energy that already exists, and can even create energy. It sits right next to Manipulation, so Catalyzation users often use Manipulation on the side.",ex:["A spark from a broken cable becomes a bolt that flips a car.","An energy is boosted, then steered with Manipulation."]}];
+const JIN={s:"jin",k:"J",n:"Jin",c:"#ff3a4a",jp:"全てに通じる、異端の型。",en:"The outsider type that reaches everything.",d:"Users of the normal types can't learn Jin. Jin users have 80% in all eight standard types, but no type at 100%. That can be a weakness: a normal user has one type at 100% and two at 80%. Jin only becomes a brutal advantage if your Shiki-Genkai is so versatile that it really uses all those 80% types.",ex:["A specialist hits harder with their one main type. A Jin user can't match that at 100%.","A Jin user with a very versatile Shiki-Genkai mixes types in ways no specialist ever could, and turns the trade-off into a huge advantage."]};
+const PCT=[100,80,60,40,20];
+const aff=i=>T.map((_,j)=>i===8?80:PCT[Math.min(Math.abs(i-j),8-Math.abs(i-j))]);
+
+/* hub tiles */
+$("#tiles").innerHTML=ORDER.map((id,n)=>{const p=PAGES[id];return`<a class="tile pix${n===0?" big":""}${n===7?" last":""}" href="#${id}" style="--c:${p.c}"><span class="kj">${p.k}</span><span class="no px">${p.no}</span><h3>${p.t}</h3><span class="d">${p.d}</span></a>`}).join("");
+
+/* skyline */
+(()=>{let r=11;const rnd=()=>{r=(r*9301+49297)%233280;return r/233280};let h='<defs><radialGradient id="mn"><stop offset="0" stop-color="#ffe0e4"/><stop offset=".5" stop-color="#ff3a4a" stop-opacity=".4"/><stop offset="1" stop-color="#ff3a4a" stop-opacity="0"/></radialGradient><linearGradient id="hz" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff3a4a" stop-opacity="0"/><stop offset="1" stop-color="#ff6ad5" stop-opacity=".35"/></linearGradient></defs><circle cx="900" cy="200" r="220" fill="url(#mn)"/><circle cx="900" cy="200" r="70" fill="#ffe8eb"/><rect x="0" y="420" width="1200" height="300" fill="url(#hz)"/>';
+const L=(a,b,col,win,pal)=>{let x=-20,o="";while(x<1220){const w=40+rnd()*90,hh=a+rnd()*(b-a),y=800-hh;o+=`<rect x="${x|0}" y="${y|0}" width="${w|0}" height="${hh|0}" fill="${col}"/>`;if(rnd()<.3)o+=`<rect x="${(x+w/2-2)|0}" y="${(y-34)|0}" width="4" height="34" fill="${col}"/><rect x="${(x+w/2-3)|0}" y="${(y-38)|0}" width="6" height="4" fill="#ff3a4a"/>`;for(let yy=y+14;yy<790;yy+=18)for(let xx=x+8;xx<x+w-10;xx+=14)if(rnd()<win)o+=`<rect x="${xx|0}" y="${yy|0}" width="6" height="8" fill="${pal[rnd()*pal.length|0]}" opacity="${(.45+rnd()*.55).toFixed(2)}"/>`;x+=w+4}return o};
+h+=L(280,540,"#241640",.06,["#5ef6ff","#c98aff"])+L(180,420,"#1a0f30",.1,["#ffd040","#ff6ad5"])+L(90,260,"#0c0716",.13,["#ff3a4a","#5ef6ff","#ffd040"]);
+for(const[k,x,y,c]of[["神",150,330,"#ff3a4a"],["夜",460,420,"#5ef6ff"],["魂",760,380,"#ffd040"],["闘",1060,450,"#ff6ad5"]])h+=`<rect x="${x-28}" y="${y-58}" width="56" height="70" fill="#07050e" stroke="${c}" stroke-width="3"/><text x="${x}" y="${y}" text-anchor="middle" font-family="DotGothic16" font-size="46" fill="${c}" style="filter:drop-shadow(0 0 8px ${c})">${k}</text>`;
+h+='<rect x="0" y="700" width="1200" height="100" fill="#07050e"/>';$("#sky").innerHTML=h})();
+(()=>{if(RM)return;const c=$("#rain"),g=c.getContext("2d");let W=0,H=0,d=[];const fit=()=>{W=c.width=c.clientWidth;H=c.height=c.clientHeight;d=Array.from({length:Math.min(170,W/6|0)},()=>({x:Math.random()*W,y:Math.random()*H,l:8+Math.random()*18,v:7+Math.random()*8}))};const ro=new ResizeObserver(fit);ro.observe(c);
+const tick=()=>{if(W&&$("#v-hub").classList.contains("on")){g.clearRect(0,0,W,H);g.strokeStyle="rgba(160,210,255,.3)";g.beginPath();for(const p of d){g.moveTo(p.x,p.y);g.lineTo(p.x-2,p.y+p.l);p.y+=p.v;p.x-=.6;if(p.y>H){p.y=-20;p.x=Math.random()*W}}g.stroke()}requestAnimationFrame(tick)};tick()})();
+
+/* sheet */
+const sheet=$("#sheet");
+const openSheet=(k,t,html)=>{$("#shk").textContent=k;$("#shh").textContent=t;$("#shc").innerHTML=`<p>${html}</p>`;sheet.classList.add("on");$("#shx").focus()};
+const closeSheet=()=>sheet.classList.remove("on");
+$("#shx").addEventListener("click",closeSheet);$("#shb").addEventListener("click",closeSheet);
+
+/* page render */
+const head=(p,extra="")=>`<div class="bigk">${p.k}</div><div class="wrap"><div class="no px">${p.no} / ${p.t.toUpperCase()}</div><h2>${p.t}</h2><span class="sub" data-jp="${p.jp}" data-en="${p.en}"></span><p class="lead">${p.lead}</p><div class="chips">${p.chips.map(c=>`<span class="chip pix">${esc(c)}</span>`).join("")}</div>${extra}</div>`;
+const cardsHTML=p=>`<div class="cards">${p.cards.map((c,i)=>`<button class="cd pix" data-i="${i}"><span class="k">${c[0]}</span><span><b>${c[1]}</b><span class="s">${c[2]}</span></span><span class="go px">OPEN →</span></button>`).join("")}</div>`;
+const bindCards=p=>document.querySelectorAll("#pbody .cd").forEach(b=>b.addEventListener("click",()=>{const c=p.cards[+b.dataset.i];if(c[3][0]==="#")location.hash=c[3].slice(1);else openSheet(c[0],c[1],c[3])}));
+
+const wheelSVG=()=>{const R=205,HR=60;const pos=i=>{const a=-Math.PI/2+i*Math.PI/4;return[R*Math.cos(a),R*Math.sin(a)]};const hp=r=>Array.from({length:6},(_,i)=>{const a=Math.PI/3*i+Math.PI/6;return`${(r*Math.cos(a)).toFixed(1)},${(r*Math.sin(a)).toFixed(1)}`}).join(" ");
+let h='<defs><filter id="gl" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>'+[...T,JIN].map((t,i)=>`<linearGradient id="g${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${t.c}" stop-opacity=".55"/><stop offset="1" stop-color="#140e22"/></linearGradient>`).join("")+'</defs>';
+h+=`<polygon points="${T.map((_,i)=>pos(i).join(",")).join(" ")}" fill="none" stroke="#3a2d55" stroke-width="3"/>`;
+T.forEach((t,i)=>{const[x,y]=pos(i);h+=`<line x1="0" y1="0" x2="${x}" y2="${y}" stroke="${t.c}" stroke-opacity=".28" stroke-width="3"/>`});
+const node=(t,i,x,y,r)=>`<g class="hx" data-i="${i}" tabindex="0" role="button" aria-label="${t.n}" transform="translate(${x} ${y})"><g class="in"><polygon class="ring" points="${hp(r+9)}" fill="none" stroke="${t.c}" stroke-width="2" opacity="0"/><polygon class="hb" points="${hp(r)}" fill="url(#g${i})" stroke="${t.c}" stroke-width="4" filter="url(#gl)"/><text y="20" text-anchor="middle" font-family="DotGothic16" font-size="54" fill="${i===8?"#ff3a4a":"#fff"}" style="filter:drop-shadow(0 0 6px ${t.c})">${t.k}</text><text class="pv" y="${r+30}" text-anchor="middle" font-family="Tiny5" font-size="17" fill="${t.c}"></text></g></g>`;
+T.forEach((t,i)=>{const[x,y]=pos(i);h+=node(t,i,x,y,HR)});
+h+=node({...JIN,c:"#ff3a4a"},8,0,0,HR+8).replace('fill="url(#g8)"','fill="#07050e"');return h};
+let tsel=5;
+const pickType=i=>{tsel=i;const t=i===8?JIN:T[i],a=aff(i);document.documentElement.style.setProperty("--tc",t.c);
+document.querySelectorAll(".hx").forEach(g=>{const j=+g.dataset.i;g.classList.toggle("sel",j===i);g.querySelector(".ring").setAttribute("opacity",j===i?"1":"0");const inn=g.querySelector(".in"),pv=g.querySelector(".pv");if(j===8){inn.style.opacity=i===8?1:.6;pv.textContent=i===8?"":"";return}inn.style.opacity=(.3+a[j]/100*.7).toFixed(2);pv.textContent=a[j]+"%"});
+const rows=T.map((x,j)=>({n:x.n,c:x.c,v:a[j]})).sort((p,q)=>q.v-p.v).slice(0,5);
+$("#tcard").innerHTML=`<div class="gk" style="color:${t.c}">${t.k}</div><div class="px" style="color:${t.c};font-size:13px">${i===8?"SPECIAL TYPE":"MAIN TYPE"}</div><h3 style="color:${t.c};text-shadow:0 0 18px ${t.c}">${t.n}</h3><p>${t.d}</p><div class="meter">${rows.map(r=>`<div class="mr"><span>${r.n}</span><span class="seg">${Array.from({length:10},(_,k)=>`<i style="${k<r.v/10?`background:${r.c};box-shadow:0 0 6px ${r.c}`:""}"></i>`).join("")}</span><span class="n" style="color:${r.c}">${r.v}%</span></div>`).join("")}</div><a class="open pix" href="#type-${t.s}" style="background:${t.c}">Open ${t.n} →</a>`};
+
+const BACK={hub:null};let backTo="";
+const render=()=>{const h=location.hash.slice(1);closeSheet();
+document.querySelectorAll(".view").forEach(v=>v.classList.remove("on"));
+if(!h||(!PAGES[h]&&!h.startsWith("type-"))){$("#v-hub").classList.add("on");$("#back").classList.remove("on");document.documentElement.style.setProperty("--ac","#ff3a4a");decode(document.querySelector("#v-hub .sub"));scrollTo(0,0);return}
+$("#v-page").classList.add("on");$("#back").classList.add("on");
+if(h.startsWith("type-")){const t=[...T,JIN].find(x=>"type-"+x.s===h)||T[0];const i=t===JIN?8:T.indexOf(t);const a=aff(i);backTo="types";$("#backl").textContent="Types";document.documentElement.style.setProperty("--ac",t.c);
+const rows=T.map((x,j)=>({n:x.n,c:x.c,v:a[j]})).filter((_,j)=>j!==i).sort((p,q)=>q.v-p.v);
+$("#ph").innerHTML=`<div class="bigk">${t.k}</div><div class="wrap"><div class="no px">SHIN TYPE</div><h2 style="color:${t.c};text-shadow:0 0 30px ${t.c},3px 3px 0 #000">${t.n}</h2><span class="sub" data-jp="${t.jp}" data-en="${t.en}"></span><p class="lead">${t.d}</p></div>`;
+$("#pbody").innerHTML=`<div class="sec px">${i===8?"JIN REACHES EVERY TYPE AT":"HOW FAR YOU CAN MASTER THE OTHER TYPES"}</div><div class="tcard pix" style="min-height:0"><div class="meter" style="margin:0">${rows.map(r=>`<div class="mr"><span>${r.n}</span><span class="seg">${Array.from({length:10},(_,k)=>`<i style="${k<r.v/10?`background:${r.c};box-shadow:0 0 6px ${r.c}`:""}"></i>`).join("")}</span><span class="n" style="color:${r.c}">${r.v}%</span></div>`).join("")}</div></div><div class="sec px">EXAMPLES</div><div class="tnote">${t.ex.map((e,k)=>`<div class="ex pix"><span class="px">EXAMPLE ${k+1}</span><p>${e}</p></div>`).join("")}</div><div class="hbtn" style="margin-top:40px"><a class="btn pix" href="#types">← All types</a>${i<8?`<a class="btn pix" href="#type-${T[(i+1)%8].s}">Next: ${T[(i+1)%8].n} →</a>`:""}</div>`;
+decode($("#ph .sub"));scrollTo(0,0);return}
+const p=PAGES[h];backTo=h==="megacities"?"world":"";$("#backl").textContent=h==="megacities"?"World":"Hub";document.documentElement.style.setProperty("--ac",p.c);
+$("#ph").innerHTML=head(p);let b="";
+if(p.stats)b+=`<div class="stats">${p.stats.map(s=>`<div class="pix"><b>${esc(s[0])}</b><span>${s[1]}</span></div>`).join("")}</div>`;
+if(p.cards)b+=cardsHTML(p);
+if(h==="types"){b=`<div class="tw"><div class="wheel"><svg id="wheel" viewBox="-310 -310 620 620" role="group" aria-label="Shin type wheel">${wheelSVG()}</svg></div><div class="tcard pix" id="tcard" aria-live="polite"></div></div><div class="cards" style="margin-top:36px"><button class="cd pix" data-x="sec"><span class="k">合</span><span><b>Why secondary types matter</b><span class="s">One type can change another</span></span><span class="go px">OPEN →</span></button><button class="cd pix" data-x="jin"><span class="k">J</span><span><b>Jin, the odd one</b><span class="s">80% in everything, 100% in nothing</span></span><span class="go px">OPEN →</span></button></div>`}
+if(h==="megacities"){const mx=MEGA[0][2];const X=lo=>((lo+180)/360*1000).toFixed(1),Y=la=>((90-la)/180*500).toFixed(1);const LAND=[[[-168,66],[-160,71],[-140,70],[-120,72],[-95,72],[-80,73],[-65,62],[-55,52],[-66,45],[-75,38],[-81,31],[-80,25],[-90,29],[-97,26],[-97,20],[-90,21],[-87,15],[-83,9],[-78,8],[-85,12],[-92,15],[-105,20],[-110,24],[-115,30],[-120,34],[-124,40],[-124,48],[-135,58],[-150,60],[-165,60]],[[-50,60],[-42,60],[-20,70],[-20,80],[-40,83],[-60,80],[-70,77],[-55,70]],[[-78,8],[-72,12],[-60,10],[-50,0],[-35,-5],[-38,-13],[-48,-25],[-58,-35],[-65,-42],[-68,-55],[-73,-50],[-75,-40],[-71,-30],[-70,-18],[-76,-14],[-81,-5],[-80,0]],[[-17,15],[-17,21],[-13,28],[-6,36],[10,37],[20,32],[32,31],[35,28],[43,12],[51,12],[44,0],[40,-10],[40,-16],[35,-25],[32,-29],[20,-35],[18,-30],[12,-17],[13,-5],[9,4],[0,5],[-8,4],[-14,10]],[[-10,36],[-9,43],[-2,44],[-5,48],[0,50],[5,53],[8,57],[5,62],[15,69],[25,71],[40,68],[60,70],[80,73],[100,77],[130,72],[150,70],[170,69],[180,66],[175,62],[160,58],[155,50],[142,46],[135,43],[128,38],[126,34],[122,30],[120,25],[110,20],[108,12],[104,10],[100,13],[98,8],[100,3],[104,1],[98,16],[94,18],[90,22],[85,20],[80,15],[77,8],[72,18],[67,25],[58,25],[56,27],[50,30],[48,30],[55,22],[52,15],[45,13],[43,15],[39,22],[35,28],[34,31],[36,36],[28,37],[26,40],[23,38],[20,40],[15,45],[12,44],[18,40],[16,38],[10,44],[3,43],[-2,37]],[[130,31],[136,34],[140,36],[142,40],[141,45],[139,40],[135,35]],[[-5,50],[1,51],[0,53],[-3,56],[-5,58],[-6,55]],[[114,-22],[122,-18],[130,-12],[137,-12],[142,-11],[146,-19],[153,-25],[150,-37],[140,-38],[131,-31],[116,-35],[114,-26]],[[95,5],[106,-6],[102,-4]],[[109,1],[117,7],[119,1],[116,-4],[110,-3]],[[44,-25],[50,-15],[48,-13],[43,-22]]];
+let g=LAND.map(pl=>`<polygon points="${pl.map(q=>X(q[0])+","+Y(q[1])).join(" ")}" fill="#1d1530" stroke="#5ef6ff" stroke-opacity=".3" stroke-width="1.2" stroke-linejoin="round"/>`).join("");for(let lo=-150;lo<=180;lo+=30)g+=`<line x1="${X(lo)}" y1="0" x2="${X(lo)}" y2="500" stroke="#5ef6ff" stroke-opacity=".08"/>`;for(let la=-60;la<=60;la+=30)g+=`<line x1="0" y1="${Y(la)}" x2="1000" y2="${Y(la)}" stroke="#5ef6ff" stroke-opacity="${la===0?.22:.08}"/>`;
+b=`<div class="stats"><div class="pix"><b>10.2B</b><span>people on Earth</span></div><div class="pix"><b>~12%</b><span>live in the 11 megacities</span></div><div class="pix"><b>1.2B</b><span>megacity citizens in total</span></div></div><div class="sec px">WHERE THEY ARE · TAP A NUMBER</div><div class="mapw pix"><svg viewBox="0 70 1000 330" class="map" role="img" aria-label="World map of the megacities">${g}${MEGA.map((m,i)=>{const r=7+m[2]/mx*11;return`<g class="mdot" data-i="${i}" tabindex="0" role="button" aria-label="${m[0]}"><circle cx="${X(m[4])}" cy="${Y(m[5])}" r="${r*2.2}" fill="#5ef6ff" opacity=".12"/><circle cx="${X(m[4])}" cy="${Y(m[5])}" r="${r}" fill="#5ef6ff" opacity=".9"/><text x="${X(m[4])}" y="${(+Y(m[5])+4.5).toFixed(1)}" text-anchor="middle" font-family="Tiny5" font-size="13" fill="#07050e">${i+1}</text></g>`}).join("")}</svg></div><div class="sec px">RANKED BY POPULATION · TAP FOR MORE</div><div class="mlist">${MEGA.map((m,i)=>`<button class="mrow pix" data-i="${i}"><span class="rk">${i+1}</span><span class="mn"><b>${m[0]}</b><span>${m[1]}</span></span><span class="mb"><i style="width:${(m[2]/mx*100).toFixed(1)}%"></i></span><span class="mp">${m[2]}M</span></button>`).join("")}</div>`}
+if(h==="campaign")b+=`<div class="warn pix"><b>16+ only.</b> This campaign includes death, torture and hard decisions. It doesn't happen constantly, but when it happens, it gets played. If you can't live with that, this campaign isn't for you.</div>`;
+if(h==="dm")b=`<p>I've been designing games and building systems for about <b>10 years</b>, and running tabletop campaigns for <b>5</b>. Shin is my own world: I built it, I use it for my portfolio, and I keep expanding it. Honestly, I got a little lost in it.</p><p>I run story, roleplay, tactical fights and mysteries you uncover yourselves. <b>Hard but fair:</b> I don't want to kill characters, but I won't shy away from it if it has to happen.</p><p class="dmq">Show up, play actively, don't talk over each other and listen to the DM. It all comes from respect for the campaign and the people in it. If you can't do that, there's no place for you here.</p><a class="btn red pix" href="#apply">Apply to play →</a>`;
+if(h==="apply")b=APPLY;
+$("#pbody").innerHTML=b;decode($("#ph .sub"));scrollTo(0,0);
+if(p.cards)bindCards(p);
+if(h==="types"){document.querySelectorAll(".hx").forEach(g=>{const f=()=>pickType(+g.dataset.i);g.addEventListener("click",f);g.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();f()}})});pickType(tsel);
+document.querySelector('[data-x=sec]').addEventListener("click",()=>openSheet("合","Why secondary types matter","You're not locked into your main type. An <b>Emission</b> user has 100% Emission but also 80% Transmutation and Manipulation. They could fire Shin across the battlefield and use Transmutation to make it elastic and sticky, turning a plain ranged attack into something that attaches to a target to pull, trap or redirect them.<br><br>The secondary type is weaker than a specialist's, but it can completely change what your main ability does."));
+document.querySelector('[data-x=jin]').addEventListener("click",()=>{location.hash="type-jin"})}
+if(h==="apply")bindApply();if(h==="megacities")document.querySelectorAll(".mrow,.mdot").forEach(el=>{const f=()=>{const m=MEGA[+el.dataset.i];openSheet(String(+el.dataset.i+1),m[0],`<b>${m[1]}</b><br><b>${m[2]} million</b> people<br><br>${m[3]}`)};el.addEventListener("click",f);el.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();f()}})})};
+$("#back").addEventListener("click",()=>{location.hash=backTo||""});
+addEventListener("hashchange",render);
+
+/* apply */
+const TZ=["UTC−8 (US Pacific)","UTC−7","UTC−6 (US Central)","UTC−5 (US Eastern)","UTC−4","UTC−3 (Brazil)","UTC+0 (UK, Portugal)","UTC+1 (Germany, Central Europe)","UTC+2 (Eastern Europe)","UTC+3 (Turkey)","UTC+4","UTC+5","UTC+5:30 (India)","UTC+7","UTC+8 (China, Philippines)","UTC+9 (Japan, Korea)","UTC+10 (Australia East)","Other"];
+const APPLY=`<form class="form" id="appf" novalidate>
+<div class="row2"><div class="fld"><label for="f_name">What should we call you?</label><input type="text" id="f_name" autocomplete="nickname"></div><div class="fld"><label for="f_dc">Discord username</label><input type="text" id="f_dc"></div></div>
+<div class="row2"><div class="fld"><label for="f_age">Age</label><input type="number" id="f_age" min="1" max="99" inputmode="numeric"><small>The campaign is 16+.</small></div><div class="fld"><label for="f_tz">Your timezone</label><select id="f_tz"><option value="">Choose your timezone</option>${TZ.map(z=>`<option>${z}</option>`).join("")}</select></div></div>
+<div class="fld"><fieldset><legend>Saturdays and Sundays around 18:00 German time (UTC+1)</legend><label class="chk"><input type="radio" name="sched" value="Yes, I can make about 80% of weekend sessions"><span>Yes, I can make about 80% of them</span></label><label class="chk"><input type="radio" name="sched" value="Not sure yet"><span>Not sure yet</span></label></fieldset></div>
+<div class="fld"><label class="chk"><input type="checkbox" id="f_wk"><span>I can sometimes join a spontaneous weekday session</span></label></div>
+<div class="fld"><label for="f_exp">Tabletop or roleplay experience</label><select id="f_exp"><option value="">Choose one</option><option>None, but I really want to learn</option><option>Some roleplay (Discord RP, games, etc.)</option><option>I've played tabletop RPGs before</option><option>A lot of tabletop experience</option></select></div>
+<div class="fld"><label for="f_why">Why do you want to play in Shin?</label><textarea id="f_why"></textarea></div>
+<div class="fld"><label class="chk"><input type="checkbox" id="f_ok"><span>I've read this site. I'll play actively, respect the table and the DM, and I'm okay with death, torture and hard decisions in the story.</span></label></div>
+<div class="err" id="ferr" role="alert"></div><button class="btn red pix" type="submit" style="justify-self:start">Create my application</button></form>
+<div class="out" id="out"><pre id="otext"></pre><div class="hbtn" style="margin-top:12px"><button class="btn red pix" id="copy">Copy application</button><span id="cst" style="align-self:center;color:var(--mute)"></span></div></div>`;
+const bindApply=()=>{$("#appf").addEventListener("submit",e=>{e.preventDefault();const v=id=>$(id).value.trim();const name=v("#f_name"),dc=v("#f_dc"),age=+v("#f_age"),tz=v("#f_tz"),exp=v("#f_exp"),why=v("#f_why"),sch=document.querySelector("input[name=sched]:checked");
+let err="";if(!name||!dc)err="Please tell us your name and Discord username.";else if(!age)err="Please enter your age.";else if(age<16)err="Sorry, this campaign is 16+.";else if(!tz)err="Please choose your timezone.";else if(!sch)err="Please answer the weekend question.";else if(!exp)err="Please choose your experience.";else if(why.length<10)err="Tell us a little about why you want to play.";else if(!$("#f_ok").checked)err="Please confirm the last checkbox.";
+$("#ferr").textContent=err;if(err)return;
+$("#otext").textContent=`SHIN UNIVERSE · PLAYER APPLICATION\n\nName: ${name}\nDiscord: ${dc}\nAge: ${age}\nTimezone: ${tz}\nWeekends (Sat/Sun ~18:00 UTC+1): ${sch.value}\nSpontaneous weekdays: ${$("#f_wk").checked?"Sometimes possible":"Probably not"}\nExperience: ${exp}\n\nWhy I want to play:\n${why}\n\n✔ Read the site, will play actively and respect the table. Okay with mature themes.`;
+$("#out").classList.add("show");$("#cst").textContent="";$("#out").scrollIntoView({behavior:RM?"auto":"smooth",block:"center"})});
+$("#copy").addEventListener("click",async()=>{try{await navigator.clipboard.writeText($("#otext").textContent);$("#cst").textContent="Copied. Now send it to JP on Discord."}catch(_){const r=document.createRange();r.selectNodeContents($("#otext"));const s=getSelection();s.removeAllRanges();s.addRange(r);$("#cst").textContent="Selected. Copy it and send it to JP on Discord."}})};
+
+/* guide */
+const G=$("#gd");
+const say=(jp,en,body,opts)=>{const s=$("#gsub");s.dataset.jp=jp;s.dataset.en=en;decode(s);$("#gbody").textContent=body||"";$("#gopts").innerHTML="";opts.forEach(([l,f])=>{const b=document.createElement("button");b.textContent=l;b.addEventListener("click",f);$("#gopts").appendChild(b)})};
+const gclose=()=>{G.classList.remove("on");try{localStorage.setItem("shin_seen2","1")}catch(_){}};
+const go=h=>{gclose();location.hash=h};
+const start=()=>{G.classList.add("on");say("ようこそ。ここが何か、知ってるか？","Welcome. Do you know what this place is?","",[["No, I'm completely new",newbie],["I know a bit about Shin",()=>say("なら、話は早い。","Then this will be quick.","Jump straight to what you need.",[["The Shin types",()=>go("types")],["How we play",()=>go("campaign")],["I want to apply",()=>go("apply")]])],["I'm here to apply",()=>go("apply")]])};
+const newbie=()=>say("心配するな。案内してやる。","Don't worry. I'll show you around.","This is Shin Universe, a tabletop roleplaying campaign run by JP on Discord. The tour takes about five minutes.",[["Start the tour",()=>{gclose();tour(0)}],["I'll look around myself",gclose]]);
+$("#talk").addEventListener("click",start);G.addEventListener("click",e=>{if(e.target===G)gclose()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){gclose();closeSheet();$("#chat").classList.remove("on")}});
+
+/* tour */
+const STEPS=[["world","The world: a cyberpunk future in 2107. Tap any card to read more."],["shin","Shin: the energy that keeps your soul alive."],["types","The types. Tap the hexagons, then open one for its own page."],["kaijin","The Kaijin path, the hardest road to the best license."],["powers","Your own ability, pacts, Youkai and the factions."],["campaign","How, when and how long we play."],["dm","Meet JP, the one running all of this."],["apply","That's it. If you're in, apply here."]];
+let ti=0;const tour=i=>{ti=i;document.body.classList.add("touring");$("#tour").classList.add("on");$("#tstep").textContent=`TOUR ${i+1} / ${STEPS.length}`;$("#ttext").textContent=STEPS[i][1];$("#tn").textContent=i===STEPS.length-1?"Done":"Next";location.hash=STEPS[i][0]};
+const endT=()=>{$("#tour").classList.remove("on");document.body.classList.remove("touring")};
+$("#tn").addEventListener("click",()=>{if(ti<STEPS.length-1)tour(ti+1);else endT()});$("#tx").addEventListener("click",endT);
+
+/* chat */
+const LORE=`Setting: 2107. Earth has 10.2 billion people; about 12% (1.2 billion) live in the 11 megacities, huge layered complexes; big normal cities still exist. Countries themselves have barely changed in 70 years apart from technology; megacities are where real progress happens. The 11 megacities by population: Kanto Megacity (Tokyo/Yokohama, Japan, 186.4M, vertical, extremely advanced cyberware), Veyra (island city in the North Pacific, 156.8M, most never leave, rich cyberware), Pearl Delta (Shenzhen/Guangzhou, China, 143.6M, industry/tech/trade), New Lagos (Nigeria, 118.3M, Africa's economic center), Nile Crown (Cairo, Egypt, 104.8M, largest docks and sea trade), Nusantara Stack (Jakarta, Indonesia, 96.7M, partly flooded, stacked levels), Sao Paulo Prime (Brazil, 92.4M, highest crime rate, close to nature), Mexico Vertical (Mexico City, 87.2M, towers over sunken districts), Rhein-Megaplex (Frankfurt, Darmstadt, Mainz and Wiesbaden merged, Germany, 81.9M), Bosphorus Gate (Istanbul, Turkiye, 74.6M, between Europe and Asia), Mumbai Nexus (India, 71.3M, India's only megacity, rest of India poor). The Omega Genome: a US government program, created out of fear of Shin, that activates a gene unlocking powers from useless to Superman-level; about 97% of attempts fail, only about a quarter of successes get useful powers, very few are extremely strong; used by the US military; dangerous for the body. The story travels around the whole world; some arcs are tied to specific places. Climate change hit hard but was mostly solved; poor regions still exist. Average megacity people can only afford small apartments. Cyberware, artificial limbs, body modification, advanced weapons and AI exist. Cyberware is not automatically better than Shin, or the reverse. Rules are based on modified D&D 5.5e, but the world is not D&D: no races, no classes, everyone plays a human. Youkai exist but aren't playable.
+Shin: spiritual energy that keeps your soul alive, like blood for the body; part of a person. The power system is about consciously controlling, shaping and using it. Began as an ancient Asian art, forgotten, rediscovered, spread worldwide over the last century. ~10% of people sometimes see Shin passively, ~2% can use it or had contact, far fewer are real Shin fighters. Many know of Shin from the news but many don't believe; most is kept secret. Learned via old clans and rich families with bloodlines and artifacts, teachers, or the Kaijin path. Many basic abilities form a foundation.
+Types (wheel order): Vitalization, Reinforcement, Transformation, Materialization, Transmutation, Emission, Manipulation, Catalyzation, then back to Vitalization. Own type 100%, neighbors 80%, then 60, 40, opposite 20% (mastery, not damage). Vitalization: Shin in and close around your own body. Reinforcement: strengthen existing objects. Transformation: turn Shin into an imitation of a concrete thing like a car. Materialization: create real physical objects/constructs. Transmutation: give Shin properties of something else like fire or sticky. Emission: raw Shin outside the body that keeps full strength over distance and time and can be left behind to keep working. Manipulation: control existing things like plants, can't create. Catalyzation: amplify and even create energy, often combined with Manipulation. Jin: normal types can't learn it; Jin users have 80% in all eight types but none at 100%, so it can be a weakness compared to a normal user's 100% plus two 80% types; it only becomes a huge advantage if the Shiki-Genkai is versatile enough to really use all eight.
+Shiki-Genkai: every fighter has one; core theme of your personal ability; the soul adapts to it so it fits the person (e.g. someone always around electricity gets Lightning); type decides how it's used. Smart beats strong.
+Pacts: "I won't do this, so you won't do that"; fully voluntary and informed; need a pact master or the skill; any Shin fighter can learn it; penalty for breaking can be set, from small to losing Shin or death.
+Youkai: supernatural beings tied to Shin, can arise from dead Shin and negative spiritual energy; most people can't see them.
+Factions: Shin Council (like the government of the Shin world), five great clans, Kaijin Organization (runs the Kaijin Exam), Tenshikan no Yokai (hunts Youkai), SCD (Shin Crime Department).
+Kaijin path: yearly ISC, an Olympics-like competition; top 500 may enter the Kaijin Exam, which decides if you can get a Kaijin License: much easier Shin learning, discounts, luxury travel, access to Kaijin-Net, a private internet.
+Campaign: run by JP (DM and game designer of Shin; ~10 years designing games and systems, 5 years running tabletop). Discord voice. Sat and Sun around 18:00 German time (UTC+1), sometimes earlier or later, occasional spontaneous weekday sessions. ~6 hour sessions, sometimes 3, record 14. Rules: D&D 5.5e (2024 rules), heavily modified to fit Shin, with a custom character sheet and its own stats; learned at the table. Make ~80% of sessions, play actively, roleplay, take notes, respect the table, don't talk over others, listen to the DM. Experience welcome, not required. 16+, includes death, torture and hard decisions. Plot armor is thin. Storyline of connected story points, players can deviate. To join: fill in the application on this site, copy it and send it to JP on Discord.`;
+const SYS=`You are the guide on the Shin Universe website, talking to a possible new player. Answer in English (or in the user's language if they write in another), in 1 to 4 short, friendly sentences, calm and a little mysterious. Use ONLY these facts. If something isn't covered, say it's something they'll discover in the campaign or can ask JP. Never invent lore, names, places, characters or events, and never talk about the current campaign's plot.\n\n${LORE}`;
+const FAQ=[[/jin/i,"Jin is the outsider type. Jin users have 80% in all eight types, but none at 100%. It's only a big advantage if your Shiki-Genkai is versatile enough to use all of them."],[/emission/i,"Emission projects raw Shin out of your body. It keeps full strength over distance and time, and it can be left behind to keep working, like a trap or a mark."],[/type|vital|reinforc|transform|materiali|transmut|manipul|cataly/i,"There are eight types on a wheel plus Jin. Your own type is 100%, neighbours 80%, then 60, 40, and the opposite 20%. Open the Types screen and tap the hexagons."],[/shiki|genkai|ability/i,"Your Shiki-Genkai is the core theme of your personal ability. Your soul adapts to it, so it fits who you are. Your type decides how you use it."],[/pact/i,"A pact is a binding deal like 'I won't do this, so you won't do that'. It has to be fully voluntary and everyone must know exactly what they agree to."],[/youkai|yokai|monster|demon/i,"Youkai are supernatural beings tied to Shin. Most people can't see them, so they live right in the middle of society."],[/kaijin|license|isc|exam/i,"Reach the top 500 at the yearly ISC, pass the Kaijin Exam, and you get the Kaijin License: easier Shin training, discounts, luxury travel and Kaijin-Net."],[/when|time|schedule|day|weekend/i,"Main sessions are Saturday and Sunday around 18:00 German time (UTC+1). You should make about 80% of them."],[/long|hour/i,"A session is usually about 6 hours, sometimes 3. The record was 14, but only because nobody wanted to stop."],[/dice|roll|d20|rule|sheet|stat|dnd|d&d|5e|5\.5/i,"We play with D&D 5.5e rules, heavily modified to fit Shin, plus our own custom character sheet and stats. You'll learn it at the table."],[/age|old|16/i,"The campaign is 16+. It includes death, torture and hard decisions."],[/race|class|elf/i,"No races and no classes. Everyone is a human and walks their own path with Shin."],[/apply|join|sign|start|play/i,"Open the Apply screen, fill it in, copy your application and send it to JP on Discord."],[/omega|genome|superhero|superpower/i,"The Omega Genome is a US government program that unlocks powers through a gene. About 97% of attempts fail, and most powers that do appear are useless. A rare few are terrifying."],[/megacit|city|cities/i,"There are 11 true megacities, home to about 12% of Earth's 10.2 billion people. The biggest is Kanto Megacity in Japan with 186.4 million. Open The World, then The 11 Megacities."],[/where|world|2107|place/i,"It's 2107, and the story travels around the whole world. Some arcs are tied to specific places."],[/shin|soul|energy/i,"Shin is the spiritual energy that keeps your soul alive, like blood keeps your body alive."],[/cyber|tech|implant/i,"Cyberware and AI are everywhere in 2107, but cyberware isn't automatically better than Shin, or the other way round."],[/jp|dm|master/i,"JP is the DM and the game designer who built Shin. Hard but fair: plot armor is thin."]];
+const faq=q=>{for(const[r,a]of FAQ)if(r.test(q))return a;return"That's something you'll discover in the campaign. You can also ask JP directly on Discord."};
+const hist=[];let sample=null,busy=false;
+const add=(t,w)=>{const d=document.createElement("div");d.className="m "+w;d.textContent=t;$("#msgs").appendChild(d);$("#msgs").scrollTop=1e9;return d};
+add("Hey. Ask me anything about the basics of Shin, the world or how we play.","b");
+$("#sug").innerHTML=["What is Shin?","What is Jin?","How do I become a Kaijin?","When do you play?"].map(s=>`<button type="button">${s}</button>`).join("");
+$("#sug").querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>ask(b.textContent)));
+const ask=async q=>{q=q.trim();if(!q||busy)return;busy=true;add(q,"u");$("#cin").value="";
+if(sample){const d=add("…","b");hist.push({role:"user",content:q});const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),45000);
+try{const r=await sample([{role:"user",content:SYS+"\n\nThe conversation follows. Answer the last user message."},{role:"assistant",content:"Understood."},...hist.slice(-8)],{modelTier:"quick",cache:false,signal:ctl.signal,onText:({text})=>{d.textContent=text}});d.textContent=r.text||d.textContent;hist.push({role:"assistant",content:d.textContent})}
+catch(err){hist.pop();if(err&&err.code==="not_granted"){sample=null;$("#cmode").textContent="Quick answers about the basics"}d.textContent=faq(q)}finally{clearTimeout(tm)}}
+else add(faq(q),"b");busy=false};
+$("#cf").addEventListener("submit",e=>{e.preventDefault();ask($("#cin").value)});
+$("#fab").addEventListener("click",()=>{$("#chat").classList.toggle("on");if($("#chat").classList.contains("on"))$("#cin").focus()});
+$("#cclose").addEventListener("click",()=>$("#chat").classList.remove("on"));
+(async()=>{try{if(window.claude&&window.claude.use){const s=await window.claude.use("sample");if(s){sample=s;$("#cmode").textContent="Ask anything about the basics"}}}catch(_){}})();
+
+render();
+let seen=false;try{seen=localStorage.getItem("shin_seen2")==="1"}catch(_){}
+if(!seen&&!location.hash)setTimeout(start,900);
+}
+</script>
+</body>
+</html>
