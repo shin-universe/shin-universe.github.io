@@ -170,6 +170,24 @@ td.stat{font-family:"Chakra Petch";color:var(--mu);white-space:nowrap;width:1%}
 .gbar .sp{flex:1}
 .gbar .btn{min-height:40px;padding:8px 14px;font-size:14px}
 .btn.warnb{border-color:var(--red);color:#ffb3bf}
+.gbar .btn[data-act=back]{font-size:16px}
+@media(min-width:1000px){
+ body{font-size:18px}.wrap{max-width:1480px}
+ .btn{min-height:52px;padding:12px 24px;font-size:17px}
+ .gbar .btn{min-height:50px;padding:10px 22px;font-size:16px}.gbar .btn[data-act=back]{font-size:18px;padding:10px 28px}
+ .top{padding:18px max(4vw,14px)}.logo .jp{font-size:36px}.logo b{font-size:22px}
+ .cap{font-size:15px}
+ .mode{min-height:320px;padding:32px}.mode h2{font-size:38px}.mode svg{width:100px;height:100px}.mode .t{font-size:18px}
+ .wheelbox{width:min(100%,780px,calc(100vh - 330px));min-width:min(100%,520px)}.pname{font-size:42px}
+ .arena{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+ .turn h3{font-size:32px}.board h3{font-size:23px}.slot{font-size:17px;min-height:46px;padding:9px 12px}.slot span:first-child{font-size:15px}
+ .boards{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+ th{font-size:18px}.cell{min-height:62px;font-size:18px}.cell small{font-size:14px}td.stat{font-size:17px}.tot td{font-size:28px}
+ .bidder h3{font-size:24px}.team{font-size:16px}.bb .btn{min-height:50px;font-size:17px}
+ .stage .cn{font-size:76px}.bidnow{font-size:46px}.timer{font-size:22px}
+ .sec h2{font-size:52px}.card{padding:26px}.inp{font-size:18px;min-height:52px}.chip{font-size:17px}
+ .pod .nm{font-size:26px}.pod{width:min(30%,240px)}
+}
 /* SIEGER */
 .win{text-align:center;padding:30px 0 60px}
 .win h2{font-size:clamp(36px,6vw,64px);color:var(--gold);text-shadow:0 0 30px rgba(255,216,58,.6)}
@@ -212,10 +230,12 @@ const ld=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}ca
 const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 let roster=ld('sd_roster',null);if(!roster||!roster.length||roster.every(c=>String(c.id).startsWith('s')))roster=DEFAULT;
 let S=ld('sd_game',null);
-let view=S?(S.view||'hub'):'hub';
+let view='hub';
 let setup=Object.assign({players:['JP','Lenny','Noel'],noRepeat:true,budget:20,team:4,countMode:'auto',count:12,rmin:4,rmax:14,timer:true},ld('sd_setup',{}));
 let muted=ld('sd_mute',false);
-const saveG=()=>{if(S){S.view=view;sv('sd_game',S)}};
+const GVIEWS=['wheel','eval','auction','aeval','win'];
+const saveG=()=>{if(S){if(GVIEWS.includes(view))S.gview=view;sv('sd_game',S)}};
+const gameView=()=>S?(S.gview||(S.mode==='wheel'?'wheel':'auction')):'hub';
 const saveR=()=>sv('sd_roster',roster);
 const saveS=()=>sv('sd_setup',setup);
 
@@ -240,7 +260,14 @@ function confetti(){const cv=$('#fx'),x=cv.getContext('2d'),d=devicePixelRatio||
  const cols=['#ffd83a','#ff2e4d','#a64dff','#38c8ff','#fff'];const P=Array.from({length:180},()=>({x:innerWidth/2,y:innerHeight*.35,vx:(Math.random()-.5)*16,vy:-Math.random()*14-4,r:Math.random()*6+3,c:cols[rnd(5)],a:Math.random()*6,s:(Math.random()-.5)*.3}));
  const t0=performance.now();(function f(t){x.clearRect(0,0,innerWidth,innerHeight);P.forEach(p=>{p.vy+=.35;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.a+=p.s;x.save();x.translate(p.x,p.y);x.rotate(p.a);x.fillStyle=p.c;x.fillRect(-p.r,-p.r/2,p.r*2,p.r);x.restore()});if(t-t0<4500)requestAnimationFrame(f);else x.clearRect(0,0,innerWidth,innerHeight)})(t0)}
 
-function go(v){if(W.spinning)return;endArm=false;view=v;saveG();render();scrollTo(0,0)}
+let prev='hub';
+const toHash=v=>'#'+v.replace(':','-');
+const fromHash=h=>{h=(h||'').replace('#','');if(/^setup-(wheel|auction)$/.test(h))return h.replace('-',':');return['hub','chars',...GVIEWS].includes(h)?h:'hub'};
+function show(v){endArm=false;if(v==='chars'&&view!=='chars')prev=view;if(GVIEWS.includes(v)&&!S)v='hub';view=v;saveG();render();scrollTo(0,0)}
+function go(v){if(W.spinning)return;try{if(location.hash!==toHash(v)){location.hash=toHash(v);return}}catch(e){}show(v)}
+addEventListener('hashchange',()=>{if(W.spinning)return;show(fromHash(location.hash))});
+function backFrom(){if(view==='chars')return prev&&prev!=='chars'?prev:'hub';if(view==='eval')return'wheel';if(view==='aeval')return'auction';if(view==='win')return S&&S.mode==='wheel'?'eval':'aeval';return'hub'}
+function navHTML(){const inGame=S&&S.phase!=='finished';return `<nav class="gbar" aria-label="Navigation"><button class="btn" data-act="back">← Zurück</button>${view!=='hub'?'<button class="btn ghost" data-act="hub">Hub</button>':''}<span class="sp"></span>${inGame?`<button class="btn gold" data-act="resume">Zurück ins Spiel</button>`:''}</nav>`}
 
 /* ---------- HUB ---------- */
 function hubHTML(){
@@ -286,7 +313,7 @@ function setupHTML(m){
  return `<section class="sec"><h2>${m==='wheel'?'Shiki-Genkai Rad':'Auktion'}</h2><div class="cap"><span class="jp">${m==='wheel'?'準備・運命の輪':'準備・競売'}</span> — „Vorbereitung“</div>
  <div class="grid2"><div class="card"><h3 style="margin-bottom:14px">Spieler (${np}/4)</h3>${ps}${np<4?'<button class="btn ghost" data-act="padd">+ Spieler</button>':''}</div>
  <div class="card"><h3 style="margin-bottom:6px">Regeln</h3>${opts}</div></div>
- <div style="margin-top:22px;display:flex;gap:10px;flex-wrap:wrap"><button class="btn hot" data-act="start" data-m="${m}" style="font-size:20px;padding:14px 34px">Spiel starten</button><button class="btn ghost" data-act="hub">Zurück</button></div></section>`;
+ <div style="margin-top:22px;display:flex;gap:10px;flex-wrap:wrap"><button class="btn hot" data-act="start" data-m="${m}" style="font-size:20px;padding:14px 34px">Spiel starten</button><button class="btn ghost" data-act="hub">Abbrechen</button></div></section>`;
 }
 
 function startGame(m){
@@ -302,7 +329,7 @@ function startGame(m){
   S={mode:'auction',players:names.map(nm=>({name:nm,money:setup.budget,team:[]})),lots:shuffle(roster).slice(0,n),lot:0,bid:{amt:0,by:null},teamSize:setup.team,timer:setup.timer,phase:'reveal',ranking:[],secret:setup.countMode==='random'};
   view='auction';
  }
- saveG();render();scrollTo(0,0);
+ const tv=view;view='setup:'+m;saveG();go(tv);
 }
 
 /* ---------- RAD ---------- */
@@ -463,15 +490,15 @@ function barHTML(){
  else if(view==='auction')mid=S.phase==='done'?`<button class="btn" data-act="aeval">Zur Auswertung</button>`:`<button class="btn" data-act="aend">Auktion jetzt beenden</button>`;
  else if(view==='aeval')mid=`<button class="btn" data-act="backauc">← Zurück zur Auktion</button>`;
  else if(view==='win')mid=`<button class="btn" data-act="backeval">← Zurück zur Auswertung</button>`;
- return `<nav class="gbar" aria-label="Spiel"><button class="btn ghost" data-act="hub">← Hub</button>${mid}<span class="sp"></span><span class="cap">${m} · wird automatisch gespeichert</span><button class="btn ghost warnb" data-act="endarm">${endArm?'Wirklich beenden?':'Runde beenden'}</button></nav>`;
+ return `<nav class="gbar" aria-label="Spiel"><button class="btn" data-act="back">← Zurück</button><button class="btn ghost" data-act="hub">Hub</button>${mid}<span class="sp"></span><span class="cap">${m} · wird automatisch gespeichert</span><button class="btn ghost warnb" data-act="endarm">${endArm?'Wirklich beenden?':'Runde beenden'}</button></nav>`;
 }
 /* ---------- RENDER ---------- */
 function render(){
  const app=$('#app');
  if(view!=='hub'&&view!=='chars'&&!view.startsWith('setup')&&!S)view='hub';
  if(view==='hub')app.innerHTML=hubHTML();
- else if(view.startsWith('setup'))app.innerHTML=setupHTML(view.split(':')[1]);
- else if(view==='chars')app.innerHTML=charsHTML();
+ else if(view.startsWith('setup'))app.innerHTML=navHTML()+setupHTML(view.split(':')[1]);
+ else if(view==='chars')app.innerHTML=navHTML()+charsHTML();
  else if(view==='wheel'){app.innerHTML=barHTML()+wheelHTML();initWheel()}
  else if(view==='eval')app.innerHTML=barHTML()+evalHTML();
  else if(view==='auction'){if(S.phase==='drawing')S.phase='reveal';app.innerHTML=barHTML()+auctionHTML();if(S.phase==='bidding'&&S.timer&&S.bid.by!==null&&TM.end>performance.now())startTimerKeep()}
@@ -485,7 +512,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
  else if(a==='chars'){clearArm=false;go('chars')}
  else if(a==='mute'){muted=!muted;sv('sd_mute',muted);updMute()}
  else if(a==='setup')go('setup:'+b.dataset.m);
- else if(a==='resume')go(S.view&&S.view!=='hub'&&S.view!=='chars'?S.view:(S.mode==='wheel'?'wheel':'auction'));
+ else if(a==='resume')go(gameView());
+ else if(a==='back')go(backFrom());
  else if(a==='discard'||a==='endgame'){S=null;try{localStorage.removeItem('sd_game')}catch(x){}go('hub')}
  else if(a==='padd'){if(setup.players.length<4){setup.players.push('Spieler '+(setup.players.length+1));saveS();render()}}
  else if(a==='pdel'){setup.players.splice(i,1);saveS();render()}
@@ -529,7 +557,7 @@ document.addEventListener('input',e=>{const t=e.target;
 document.addEventListener('change',e=>{if(e.target.dataset.in&&e.target.type==='number')render()});
 document.addEventListener('keydown',e=>{if(e.code==='Space'&&view==='wheel'&&!/INPUT|TEXTAREA|BUTTON/.test(document.activeElement.tagName)){e.preventDefault();spin()}});
 
-updMute();render();
+updMute();view=location.hash?fromHash(location.hash):'hub';if(GVIEWS.includes(view)&&!S)view='hub';render();
 if(document.fonts)document.fonts.ready.then(()=>{if(view==='wheel')drawWheel()});
 }
 </script>
