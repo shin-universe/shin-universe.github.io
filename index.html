@@ -165,7 +165,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .mr{display:grid;grid-template-columns:8.6em minmax(0,1fr) 3.2em;gap:12px;align-items:center;font-size:14px}
 .seg{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px;height:12px}
 .seg i{background:#0b0813}
-.mr .n{text-align:right;font-family:"Tiny5";white-space:nowrap}
+.mr.me span:first-child{color:var(--ink);font-weight:700}.mr .n{text-align:right;font-family:"Tiny5";white-space:nowrap}
 .open{display:inline-flex;align-items:center;min-height:50px;padding:12px 20px;font-weight:700;text-decoration:none;color:#0d0916}
 .tnote{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin-top:36px}
 .ex{background:var(--card);padding:22px 24px;position:relative}
@@ -395,8 +395,8 @@ h+=node({...JIN,c:"#ff3a4a"},8,0,0,HR+8).replace('fill="url(#g8)"','fill="#07050
 let tsel=5;
 const pickType=i=>{tsel=i;const t=i===8?JIN:T[i],a=aff(i);document.documentElement.style.setProperty("--tc",t.c);
 document.querySelectorAll(".hx").forEach(g=>{const j=+g.dataset.i;g.classList.toggle("sel",j===i);g.querySelector(".ring").setAttribute("opacity",j===i?"1":"0");const inn=g.querySelector(".in"),pv=g.querySelector(".pv");if(j===8){inn.style.opacity=i===8?1:.6;pv.textContent=i===8?"":"";return}inn.style.opacity=(.3+a[j]/100*.7).toFixed(2);pv.textContent=a[j]+"%"});
-const rows=T.map((x,j)=>({n:x.n,c:x.c,v:a[j]})).sort((p,q)=>q.v-p.v).slice(0,5);
-$("#tcard").innerHTML=`<div class="gk" style="color:${t.c}">${t.k}</div><div class="px" style="color:${t.c};font-size:13px">${i===8?"SPECIAL TYPE":"MAIN TYPE"}</div><h3 style="color:${t.c};text-shadow:0 0 18px ${t.c}">${t.n}</h3><p>${t.d}</p><div class="meter">${rows.map(r=>`<div class="mr"><span>${r.n}</span><span class="seg">${Array.from({length:10},(_,k)=>`<i style="${k<r.v/10?`background:${r.c};box-shadow:0 0 6px ${r.c}`:""}"></i>`).join("")}</span><span class="n" style="color:${r.c}">${r.v}%</span></div>`).join("")}</div><a class="open pix" href="#type-${t.s}" style="background:${t.c}">Open ${t.n} →</a>`};
+const rows=T.map((x,j)=>({n:x.n,c:x.c,v:a[j],me:j===i}));
+$("#tcard").innerHTML=`<div class="gk" style="color:${t.c}">${t.k}</div><div class="px" style="color:${t.c};font-size:13px">${i===8?"SPECIAL TYPE":"MAIN TYPE"}</div><h3 style="color:${t.c};text-shadow:0 0 18px ${t.c}">${t.n}</h3><p>${t.d}</p><div class="meter">${rows.map(r=>`<div class="mr${r.me?" me":""}"><span>${r.n}${r.me?" ★":""}</span><span class="seg">${Array.from({length:10},(_,k)=>`<i style="${k<r.v/10?`background:${r.c};box-shadow:0 0 6px ${r.c}`:""}"></i>`).join("")}</span><span class="n" style="color:${r.c}">${r.v}%</span></div>`).join("")}</div><a class="open pix" href="#type-${t.s}" style="background:${t.c}">Open ${t.n} →</a>`};
 
 const BACK={hub:null};let backTo="";
 const render=()=>{const h=location.hash.slice(1);closeSheet();
@@ -404,9 +404,9 @@ document.querySelectorAll(".view").forEach(v=>v.classList.remove("on"));
 if(!h||(!PAGES[h]&&!h.startsWith("type-"))){$("#v-hub").classList.add("on");$("#back").classList.remove("on");document.documentElement.style.setProperty("--ac","#ff3a4a");decode(document.querySelector("#v-hub .sub"));scrollTo(0,0);return}
 $("#v-page").classList.add("on");$("#back").classList.add("on");
 if(h.startsWith("type-")){const t=[...T,JIN].find(x=>"type-"+x.s===h)||T[0];const i=t===JIN?8:T.indexOf(t);const a=aff(i);backTo="types";$("#backl").textContent="Types";document.documentElement.style.setProperty("--ac",t.c);
-const rows=T.map((x,j)=>({n:x.n,c:x.c,v:a[j]})).filter((_,j)=>j!==i).sort((p,q)=>q.v-p.v);
+const rows=T.map((x,j)=>({n:x.n,c:x.c,v:a[j],me:j===i}));
 $("#ph").innerHTML=`<div class="bigk">${t.k}</div><div class="wrap"><div class="no px">SHIN TYPE</div><h2 style="color:${t.c};text-shadow:0 0 30px ${t.c},3px 3px 0 #000">${t.n}</h2><span class="sub" data-jp="${t.jp}" data-en="${t.en}"></span><p class="lead">${t.d}</p></div>`;
-$("#pbody").innerHTML=`<div class="sec px">${i===8?"JIN REACHES EVERY TYPE AT":"HOW FAR YOU CAN MASTER THE OTHER TYPES"}</div><div class="tcard pix" style="min-height:0"><div class="meter" style="margin:0">${rows.map(r=>`<div class="mr"><span>${r.n}</span><span class="seg">${Array.from({length:10},(_,k)=>`<i style="${k<r.v/10?`background:${r.c};box-shadow:0 0 6px ${r.c}`:""}"></i>`).join("")}</span><span class="n" style="color:${r.c}">${r.v}%</span></div>`).join("")}</div></div><div class="sec px">EXAMPLES</div><div class="tnote">${t.ex.map((e,k)=>`<div class="ex pix"><span class="px">EXAMPLE ${k+1}</span><p>${e}</p></div>`).join("")}</div><div class="hbtn" style="margin-top:40px"><a class="btn pix" href="#types">← All types</a>${i<8?`<a class="btn pix" href="#type-${T[(i+1)%8].s}">Next: ${T[(i+1)%8].n} →</a>`:""}</div>`;
+$("#pbody").innerHTML=`<div class="sec px">${i===8?"JIN REACHES EVERY TYPE AT":"HOW FAR YOU CAN MASTER EACH TYPE · SAME ORDER ON EVERY PAGE"}</div><div class="tcard pix" style="min-height:0"><div class="meter" style="margin:0">${rows.map(r=>`<div class="mr${r.me?" me":""}"><span>${r.n}${r.me?" ★":""}</span><span class="seg">${Array.from({length:10},(_,k)=>`<i style="${k<r.v/10?`background:${r.c};box-shadow:0 0 6px ${r.c}`:""}"></i>`).join("")}</span><span class="n" style="color:${r.c}">${r.v}%</span></div>`).join("")}</div></div><div class="sec px">EXAMPLES</div><div class="tnote">${t.ex.map((e,k)=>`<div class="ex pix"><span class="px">EXAMPLE ${k+1}</span><p>${e}</p></div>`).join("")}</div><div class="hbtn" style="margin-top:40px"><a class="btn pix" href="#types">← All types</a>${i<8?`<a class="btn pix" href="#type-${T[(i+1)%8].s}">Next: ${T[(i+1)%8].n} →</a>`:""}</div>`;
 decode($("#ph .sub"));scrollTo(0,0);return}
 const p=PAGES[h];const par=PARENT[h];backTo=par?par[0]:"";$("#backl").textContent=par?par[1]:"Hub";document.documentElement.style.setProperty("--ac",p.c);
 $("#ph").innerHTML=head(p);let b="";
