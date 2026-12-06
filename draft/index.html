@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SHIN Draft Arena</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Barlow:wght@400;600;700&family=Noto+Sans+JP:wght@700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: episch, nächtlich, Turnier-Abend unter Neon – Souls trifft Night Parade
+   IDEA: eine nächtliche Arena-Konsole: Schicksalsrad, Schwarzmarkt-Auktion, Richtertafel
+   PICTURE: das Rad selbst – riesig, leuchtend, mit Lichterkranz und Zeiger
+   COLOUR: 60 % Schwarz-Violett, 30 % tiefes Indigo-Lila, 10 % Neon (Rot, Gold = Platz 1, Blau = Platz 2)
+   TYPE: Chakra Petch für Titel, Barlow für Text, Noto Sans JP für Kanji mit Übersetzung */
+:root{color-scheme:dark;--bg:#07060d;--bg2:#0e0b1c;--pn:#151030;--pn2:#211849;--ln:#3a2b72;--ink:#f1ecff;--mu:#a59bcc;--red:#ff2e4d;--gold:#ffd83a;--blue:#38c8ff;--vio:#a64dff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(60vw 50vh at 85% 0%,rgba(166,77,255,.22),transparent 70%),radial-gradient(50vw 50vh at 0% 100%,rgba(255,46,77,.16),transparent 70%),linear-gradient(rgba(166,77,255,.05) 1px,transparent 1px) 0 0/100% 48px,var(--bg)}
+h1,h2,h3{font-family:"Chakra Petch",sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+.jp{font-family:"Noto Sans JP",sans-serif;font-weight:900}
+.cap{font-size:13px;color:var(--mu)}
+button,input,select,textarea{font:inherit;color:inherit}
+.btn{min-height:44px;padding:10px 18px;border-radius:10px;border:1px solid var(--ln);background:var(--pn2);cursor:pointer;font-family:"Chakra Petch";font-weight:700;letter-spacing:.02em;transition:transform .12s,box-shadow .2s,background .2s}
+.btn:hover{transform:translateY(-1px);box-shadow:0 0 18px rgba(166,77,255,.45)}
+.btn:focus-visible,input:focus-visible,textarea:focus-visible,.slot:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.btn:disabled{opacity:.35;cursor:not-allowed;transform:none;box-shadow:none}
+.btn.hot{background:linear-gradient(135deg,#ff2e4d,#a3123a);border-color:#ff6b82;box-shadow:0 0 22px rgba(255,46,77,.45)}
+.btn.gold{background:linear-gradient(135deg,#ffd83a,#e6a100);color:#1a1000;border-color:#ffe98a}
+.btn.ghost{background:transparent}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px max(4vw,14px);border-bottom:1px solid rgba(58,43,114,.6);background:rgba(7,6,13,.7);backdrop-filter:blur(8px);position:sticky;top:0;z-index:20}
+.logo{display:flex;align-items:center;gap:10px;cursor:pointer;background:none;border:0;padding:0}
+.logo .jp{font-size:28px;color:var(--red);text-shadow:0 0 14px rgba(255,46,77,.7)}
+.logo b{font-family:"Chakra Petch";font-size:18px;letter-spacing:.08em}
+.top .r{display:flex;gap:8px}
+</style>
+<header class="top">
+  <button class="logo" data-act="hub" aria-label="Zum Hub"><span class="jp">真</span><b>SHIN DRAFT ARENA</b></button>
+  <div class="r"><button class="btn ghost" data-act="chars">Charaktere</button><button class="btn ghost" data-act="mute" id="muteBtn" aria-label="Ton an/aus">Ton an</button></div>
+</header>
+
+<main id="app" class="wrap"></main>
+<div id="toast" role="status" aria-live="polite"></div>
+<canvas id="fx" aria-hidden="true"></canvas>
+
+<style>
+/* HUB */
+.hero{padding:clamp(28px,5vw,64px) 0 24px;display:grid;gap:10px}
+.hero .big{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap}
+.hero h1{font-size:clamp(44px,8vw,92px);letter-spacing:.04em;background:linear-gradient(180deg,#fff,#c9b8ff);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 22px rgba(166,77,255,.5))}
+.hero .jp.k{font-size:clamp(40px,7vw,84px);color:var(--red);text-shadow:0 0 30px rgba(255,46,77,.6)}
+.hero p{max-width:60ch;color:var(--mu);margin:0}
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px;padding-bottom:20px}
+.mode{position:relative;overflow:hidden;text-align:left;padding:24px;border-radius:18px;border:1px solid var(--ln);background:linear-gradient(160deg,var(--pn2),var(--pn) 60%,#0c0920);cursor:pointer;min-height:260px;display:flex;flex-direction:column;gap:8px;transition:transform .2s,box-shadow .3s}
+.mode:hover{transform:translateY(-4px);box-shadow:0 0 0 1px var(--vio),0 18px 50px rgba(166,77,255,.3)}
+.mode .wm{position:absolute;right:-10px;bottom:-30px;font-size:180px;opacity:.09;line-height:1}
+.mode svg{width:84px;height:84px;margin-bottom:6px}
+.mode h2{font-size:30px}
+.mode .t{color:var(--mu);max-width:42ch}
+.mode .go{margin-top:auto;font-family:"Chakra Petch";font-weight:700;color:var(--gold)}
+.strip{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:16px 20px;border-radius:14px;border:1px solid var(--ln);background:rgba(21,16,48,.7);margin-bottom:40px}
+</style>
+
+<style>
+/* SETUP */
+.sec{padding:28px 0 48px}
+.sec h2{font-size:clamp(30px,4vw,44px);margin-bottom:4px}
+.card{border:1px solid var(--ln);background:rgba(21,16,48,.85);border-radius:16px;padding:20px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:18px;margin-top:18px}
+.prow{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+.prow .dot{width:14px;height:14px;border-radius:50%;flex:none}
+.inp{width:100%;min-height:44px;padding:10px 12px;border-radius:10px;border:1px solid var(--ln);background:#0c0920;font-size:16px}
+.opt{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid rgba(58,43,114,.5)}
+.opt:last-child{border:0}
+.opt input[type=number]{width:90px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{min-height:40px;padding:6px 12px;border-radius:8px;border:1px solid var(--ln);background:#0c0920;cursor:pointer}
+.seg button.on{background:var(--vio);border-color:#c79bff;color:#fff}
+.warn{color:var(--gold);font-size:14px;margin-top:8px}
+.tg{width:52px;height:30px;border-radius:30px;border:1px solid var(--ln);background:#0c0920;position:relative;cursor:pointer;flex:none}
+.tg::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--mu);transition:.2s}
+.tg.on{background:var(--vio)}.tg.on::after{left:25px;background:#fff}
+</style>
+
+<style>
+/* RAD */
+.arena{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;padding:22px 0 48px;align-items:start}
+@media(max-width:900px){.arena{grid-template-columns:minmax(0,1fr)}}
+.wheelbox{position:relative;width:min(100%,600px);aspect-ratio:1;margin:0 auto}
+.wheelbox canvas{position:absolute;inset:0;width:100%;height:100%}
+.ptr{position:absolute;left:50%;top:-6px;width:46px;height:62px;transform:translateX(-50%);transform-origin:50% 18%;z-index:3;filter:drop-shadow(0 0 10px rgba(255,46,77,.9));transition:transform .12s ease-out}
+.wheelbox.glow canvas{animation:pulse 1.2s ease-out}
+@keyframes pulse{0%{filter:brightness(2.2) saturate(1.4)}100%{filter:none}}
+.spinbtn{position:absolute;left:50%;top:50%;width:26%;height:26%;transform:translate(-50%,-50%);border-radius:50%;border:0;background:transparent;cursor:pointer;z-index:2}
+.under{text-align:center;margin-top:14px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.under .btn.hot{font-size:20px;padding:14px 38px}
+.reveal{position:absolute;inset:14%;border-radius:50%;display:grid;place-items:center;text-align:center;z-index:4;background:radial-gradient(circle,rgba(14,11,28,.96) 55%,rgba(14,11,28,.6));border:2px solid var(--gold);box-shadow:0 0 60px rgba(255,216,58,.45),inset 0 0 40px rgba(166,77,255,.4);animation:rv .55s cubic-bezier(.2,1.6,.4,1)}
+@keyframes rv{from{transform:scale(.3);opacity:0}to{transform:none;opacity:1}}
+.reveal .n{font-family:"Chakra Petch";font-weight:700;font-size:clamp(22px,4.4vw,40px);line-height:1.05;padding:0 10%;text-shadow:0 0 18px rgba(255,216,58,.6)}
+.bar{height:8px;width:min(70%,220px);margin:8px auto 4px;background:#2a2050;border-radius:9px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--vio),var(--red))}
+.side{display:grid;gap:14px}
+.turn{padding:16px 20px;border-radius:14px;border:1px solid var(--ln);background:linear-gradient(90deg,rgba(255,46,77,.18),rgba(21,16,48,.9))}
+.turn h3{font-size:26px}
+.boards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px}
+.board{border:1px solid var(--ln);border-radius:14px;background:rgba(21,16,48,.88);padding:12px;border-top:4px solid var(--pc)}
+.board.act{box-shadow:0 0 0 1px var(--pc),0 0 28px color-mix(in srgb,var(--pc) 45%,transparent)}
+.board h3{font-size:19px;margin-bottom:8px;display:flex;justify-content:space-between}
+.slot{display:flex;justify-content:space-between;gap:8px;width:100%;text-align:left;padding:7px 10px;margin-bottom:4px;border-radius:8px;border:1px solid transparent;background:#0c0920;font-size:15px;min-height:38px;align-items:center}
+.slot span:first-child{color:var(--mu);font-family:"Chakra Petch";font-size:13px;flex:none}
+.slot span:last-child{font-weight:700;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.slot.open{cursor:pointer;border-color:var(--gold);animation:op 1.4s infinite}
+.slot.open:hover{background:#2a2050}
+@keyframes op{50%{box-shadow:0 0 14px rgba(255,216,58,.5)}}
+</style>
+
+<style>
+/* AUSWERTUNG */
+.tbl{overflow-x:auto;border-radius:16px;border:1px solid var(--ln);background:rgba(21,16,48,.88);margin-top:18px}
+table{border-collapse:collapse;width:100%;min-width:520px}
+th,td{padding:10px;border-bottom:1px solid rgba(58,43,114,.6);text-align:left}
+th{font-family:"Chakra Petch";font-size:15px}
+td.stat{font-family:"Chakra Petch";color:var(--mu);white-space:nowrap;width:1%}
+.cell{width:100%;min-height:52px;border-radius:10px;border:2px solid #2a2050;background:#0c0920;cursor:pointer;text-align:left;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:700}
+.cell small{display:block;color:var(--mu);font-weight:400;font-size:13px}
+.cell .bd{flex:none;font-family:"Chakra Petch";font-size:13px;padding:2px 8px;border-radius:20px}
+.cell.g{border-color:var(--gold);background:rgba(255,216,58,.16);box-shadow:0 0 16px rgba(255,216,58,.35)}
+.cell.g .bd{background:var(--gold);color:#1a1000}
+.cell.b{border-color:var(--blue);background:rgba(56,200,255,.13)}
+.cell.b .bd{background:var(--blue);color:#001a26}
+.fightbtn.on{background:linear-gradient(135deg,#ff2e4d,#a3123a);border-color:#ff6b82}
+.tot td{font-family:"Chakra Petch";font-size:22px;font-weight:700}
+.legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;font-size:14px;color:var(--mu)}
+.legend b{padding:2px 8px;border-radius:20px}
+</style>
+
+<style>
+/* AUKTION */
+.stage{position:relative;text-align:center;padding:30px 20px;border-radius:20px;border:1px solid var(--ln);background:radial-gradient(circle at 50% 0%,rgba(166,77,255,.35),rgba(21,16,48,.92) 60%);overflow:hidden}
+.stage .wm{position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(160px,30vw,300px);opacity:.06;pointer-events:none}
+.stage .lot{font-family:"Chakra Petch";color:var(--mu)}
+.stage .cn{font-family:"Chakra Petch";font-weight:700;font-size:clamp(34px,6vw,64px);margin:8px 0;text-shadow:0 0 26px rgba(166,77,255,.7)}
+.stage .cn.flick{color:var(--mu);text-shadow:none}
+.bidnow{font-family:"Chakra Petch";font-size:clamp(26px,4vw,40px);font-weight:700;color:var(--gold)}
+.timer{display:inline-block;margin-top:6px;font-family:"Chakra Petch";font-size:18px;padding:4px 14px;border-radius:20px;border:1px solid var(--red);color:var(--red)}
+.ctrl{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+.bidders{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px;margin-top:16px}
+.bidder{border:1px solid var(--ln);border-top:4px solid var(--pc);border-radius:14px;background:rgba(21,16,48,.9);padding:14px}
+.bidder.lead{box-shadow:0 0 0 1px var(--gold),0 0 26px rgba(255,216,58,.3)}
+.bidder h3{display:flex;justify-content:space-between;font-size:20px}
+.money{color:var(--gold)}
+.bb{display:flex;gap:6px;margin:10px 0}
+.bb .btn{flex:1;padding:8px 6px}
+.team{list-style:none;margin:0;padding:0;font-size:14px}
+.team li{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px dashed rgba(58,43,114,.7)}
+.team li.e{color:#5d5488}
+.pick{cursor:pointer;text-align:left;width:100%}
+.place{font-family:"Chakra Petch";font-size:14px;padding:2px 10px;border-radius:20px;background:var(--gold);color:#1a1000}
+</style>
+
+<style>
+/* SIEGER */
+.win{text-align:center;padding:30px 0 60px}
+.win h2{font-size:clamp(36px,6vw,64px);color:var(--gold);text-shadow:0 0 30px rgba(255,216,58,.6)}
+.podium{display:flex;justify-content:center;align-items:flex-end;gap:12px;margin:34px 0 20px;flex-wrap:wrap}
+.pod{width:min(30%,200px);min-width:120px;display:flex;flex-direction:column;align-items:center;gap:8px;animation:up .8s cubic-bezier(.2,1.4,.4,1) both}
+.pod .nm{font-family:"Chakra Petch";font-weight:700;font-size:22px}
+.pod .blk{width:100%;border-radius:12px 12px 0 0;display:grid;place-items:center;font-family:"Chakra Petch";font-size:44px;font-weight:700;border:1px solid var(--ln)}
+.p1 .blk{height:190px;background:linear-gradient(180deg,#ffd83a,#7a5a00);color:#1a1000;box-shadow:0 0 50px rgba(255,216,58,.5)}
+.p2 .blk{height:140px;background:linear-gradient(180deg,#38c8ff,#0b3b5c)}
+.p3 .blk{height:100px;background:linear-gradient(180deg,#ff2e4d,#4d0a18)}
+.p1{order:2;animation-delay:.6s}.p2{order:1;animation-delay:.3s}.p3{order:3;animation-delay:0s}
+@keyframes up{from{transform:translateY(60px);opacity:0}to{transform:none;opacity:1}}
+.rest{max-width:420px;margin:0 auto;text-align:left}
+.rest div{display:flex;justify-content:space-between;padding:10px 14px;border:1px solid var(--ln);border-radius:10px;margin-bottom:6px;background:rgba(21,16,48,.85)}
+</style>
+
+<style>
+/* CHARAKTERE */
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;max-height:520px;overflow:auto}
+.chip{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 12px;border-radius:30px;border:1px solid var(--ln);background:#0c0920}
+.chip i{font-style:normal;font-size:13px;color:var(--gold);font-family:"Chakra Petch"}
+.chip button{width:30px;height:30px;border-radius:50%;border:0;background:#2a2050;cursor:pointer}
+textarea.inp{min-height:180px;resize:vertical;font-family:ui-monospace,monospace;font-size:15px}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(120px);background:var(--pn2);border:1px solid var(--vio);padding:12px 18px;border-radius:12px;z-index:50;transition:transform .3s;max-width:90vw}
+#toast.on{transform:translateX(-50%)}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:40}
+.flash{position:fixed;inset:0;pointer-events:none;z-index:39;background:radial-gradient(circle,rgba(255,216,58,.35),transparent 60%);animation:fl .7s ease-out forwards}
+@keyframes fl{to{opacity:0}}
+</style>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const STATS=['IQ','BIQ','Shiki-Genkai','Maxshin','Engetsu','Body','Gear','Aura'];
+const PCOL=['#ff2e4d','#c05cff','#ff8a2b','#e9e4ff'];
+const SAMPLE=[];
+const DEFAULT=[["Itsuki Prime", 9], ["Akito Prime", 10], ["Hikari Prime", 6], ["Lil Ronnie Prime (2. Verse)", 7], ["Anthony Shinjuku", 9], ["Ikato", 8], ["Flakur", 7], ["Zeylo", 8], ["Hamor", 7], ["Hamor (erwacht)", 7], ["Komkom", 7], ["Umbra", 7], ["Kitsu", 7], ["Noritoshu Kamo", 10], ["Anzai", 8], ["Okazaki", 8], ["Hase", 6], ["Tiger", 5], ["Hai", 4], ["Wolf", 3], ["Ratte", 3], ["Krake", 5], ["Affe", 4], ["Eule", 2], ["Chamäleon", 3], ["Fuchs", 4], ["Nashorn", 4], ["Otter", 4], ["Sunny", 9], ["Akugan", 8], ["Jin Ishida", 10], ["Kaijin Präsident", 9], ["Aki", 7], ["Anton", 1], ["Rimia (Tunnel)", 1], ["Gaku (Tunnel)", 1], ["Lil T", 8], ["Lil T (erster Arc)", 2], ["Sonogaki", 7], ["Torodachi", 6], ["Aschekind (Yokai)", 3], ["0815 Ghoul", 3], ["Apostel der Sonne Rahga", 10], ["Havoc", 9], ["Savior", 7], ["Masaki Morita (Tenshika Boss)", 5], ["Ayumi Matsuda", 8], ["Shinosuke Murakami", 8], ["Yutaka Nakamoto", 7], ["Bill Brighteye", 2], ["Samantha Blackbeard", 2], ["Steve (Erschaffung)", 4], ["Agent 1 (Reflexe)", 3], ["Agent 2 (Gehstock)", 4], ["Daichi Shinjuku", 5], ["Hana (Klang)", 3], ["Mai (Schwerkraft)", 2], ["Ayumi (Glas)", 3], ["Reiko (2. Jahr)", 6], ["Kano (2. Jahr, Beben)", 5], ["Ren (2. Jahr)", 7], ["Toro (2. Jahr, Masse)", 5], ["Yuka (2. Jahr)", 6], ["Takeshi (2. Jahr)", 5], ["Kaito", 9], ["Shun Arukawa (Überladen)", 6], ["Kane", 7], ["Ren (Afterborn, Spiegel)", 7], ["Mio Hoshikawa (Glück)", 6], ["Rika Arata (Anpassen)", 7], ["Maki Shiba (Zukunftswaffen)", 7], ["Koji Uhara (Schockwellen brüllen)", 6], ["Tetsu Kagawa (Aggregatzustand)", 6], ["Rin Asakuwa (Schmerz erhöhen)", 5], ["Ryo Kanazawa (Kräftemanipulation)", 7], ["Toms Character (Angelo)", 4], ["AH Noel", 7], ["AH Erik", 8], ["Bombenteufel Carsten", 8], ["Friedrich April", 4], ["Entenaxolotl", 4], ["Apostel der Sonne Hikari", 7], ["Kuro (bei Tengen)", 3], ["Hidoi Shinjuku", 4], ["Kuro (743)", 6], ["Tengen", 8], ["Erik (Neues Verse)", 9], ["Noel (Neues Verse)", 7], ["Lenny (Neues Verse)", 8], ["Itsuki Shinjuku", 6], ["Akito (Flakur)", 7], ["Hidoi (Flakur)", 3], ["Hikari (Past Koma)", 3], ["Tunnel Schwarmmann", 1], ["Sunny (Kaijin-Prüfung)", 4], ["Anthony Prime", 9], ["Ikato (erwacht)", 9], ["Tengen (Kuro)", 5], ["Sabatobi", 9], ["Akito (Anfang)", 5], ["Okazaki Prime (Pakt)", 9], ["Anthonys DJ", 4], ["Dobermann", 4], ["Mai (Schwerkraft) Prime", 5], ["Daichi Prime", 6], ["Shibuya S-Ghoul Blitzschweif", 6], ["Shibuya S-Ghoul Federschweif", 6], ["Gaku Prime", 6], ["Rimia Prime", 4], ["(White) Blutmanipulation", 5], ["(White) Letztes Wort gegen Gegner", 6], ["(Rot) Als Tod markieren", 7], ["(White) Ankerpunkte setzen", 5], ["(White) Divergenzschlag", 5], ["(White) Phantomschmerzen", 5], ["(White) 3 Treffer = Spezialeffekt", 5], ["(White) Surface Drift", 5], ["(Rot) Kann alles zum Boden machen", 7], ["(White) Blickkontakt = Minuseffekt", 5], ["(White) Treffer blühen schlimmer mit Zeit", 5], ["(White) Namen kennen = mehr Schaden", 6], ["(White) Lässt Gegner vergessen", 6], ["(White) Schlag = Zeit zurück", 6], ["(White) Dinge swappen", 6], ["(White) Oberflächen inexistent machen", 5], ["Akazuki Kuronoga (3. Jahr, Telekinese)", 7], ["Tetsuya Kuganai (3. Jahr, Eis)", 7], ["Conan (Tengen)", 5], ["(Rot) Fähigkeiten klauen + Block", 8], ["(White) Regelbrechen = Instant-Nachteil", 6], ["(White) Distanzmeisterung", 5], ["(Rot) Waffe automatisch auf Weak Points", 7], ["Cargo", 10], ["Angelika Zunder (Nazi, Pest)", 6], ["Negatron", 7], ["Tom (Nazi Security)", 3], ["Tim (Nazi Security)", 3], ["Reifs Opa Character", 1], ["Tachiko (Xojos Onkel)", 4], ["Sora Akimoto (Albtraum S-Klasse Yokai)", 10], ["Maiden Black (Onryo, Umbra, Slice)", 7], ["Yrityl (Onryo, Godzilla 4 Beine)", 7], ["Seshink (Onryo, Python)", 6], ["Amphore (Onryo, chinesischer Drache, Nebel)", 7], ["Noctura (Onryo, Fledermaus, Flügel, Schall)", 6], ["Hellcrate (Onryo)", 5], ["Skarnix (Onryo, Riesenkäfer + Sensenarme)", 5], ["Hidui (Australien)", 5], ["Seijio (B-Klasse)", 3], ["Julian (B-Klasse)", 2], ["Yuri (B-Klasse)", 2], ["Akira (B-Klasse)", 2], ["Iris Calloway (A-Klasse)", 3], ["Sol (A-Klasse)", 2], ["Star (A-Klasse)", 2], ["Koba (A-Klasse)", 2], ["Ken (A-Klasse)", 2], ["Juggernaut", 4], ["Ren Akagami", 8], ["???TSUTSU???", 2], ["Victor", 2], ["Toma", 4], ["Johnny", 2], ["Jin", 2], ["Blackjack", 1]].map(([n,r],i)=>({id:'d'+i,name:n,rank:r}));
+const ld=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
+const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let roster=ld('sd_roster',null);if(!roster||!roster.length||roster.every(c=>String(c.id).startsWith('s')))roster=DEFAULT;
+let S=ld('sd_game',null);
+let view=S?(S.view||'hub'):'hub';
+let setup=Object.assign({players:['JP','Lenny','Noel'],noRepeat:true,budget:20,team:4,countMode:'auto',count:12,rmin:4,rmax:14,timer:true},ld('sd_setup',{}));
+let muted=ld('sd_mute',false);
+const saveG=()=>{if(S){S.view=view;sv('sd_game',S)}};
+const saveR=()=>sv('sd_roster',roster);
+const saveS=()=>sv('sd_setup',setup);
+
+/* Fairer Zufall: jeder Charakter exakt gleiche Chance */
+const rnd=n=>{const a=new Uint32Array(1),lim=Math.floor(4294967296/n)*n;let x;do{crypto.getRandomValues(a);x=a[0]}while(x>=lim);return x%n};
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+
+/* Sound */
+let AC=null;
+const ac=()=>{try{if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}return AC};
+function tone(f,d,type,v,slide){const c=ac();if(!c||muted)return;try{const o=c.createOscillator(),g=c.createGain(),t=c.currentTime;o.type=type||'square';o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(slide,t+d);g.gain.setValueAtTime(v||.05,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+d+.05)}catch(e){}}
+const tick=p=>tone(900+p*1100,.035,'square',.035);
+const boom=()=>{tone(170,1,'sine',.4,36);tone(85,1.3,'triangle',.25,30);setTimeout(()=>{tone(660,.6,'sawtooth',.05,1320);tone(990,.6,'square',.03,1980)},70)};
+const fanfare=()=>[523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.45,'sawtooth',.06),i*140));
+const updMute=()=>{$('#muteBtn').textContent=muted?'Ton aus':'Ton an'};
+
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2600)}
+function flash(){const d=document.createElement('div');d.className='flash';document.body.appendChild(d);setTimeout(()=>d.remove(),800)}
+
+/* Konfetti */
+function confetti(){const cv=$('#fx'),x=cv.getContext('2d'),d=devicePixelRatio||1;cv.width=innerWidth*d;cv.height=innerHeight*d;x.setTransform(d,0,0,d,0,0);
+ const cols=['#ffd83a','#ff2e4d','#a64dff','#38c8ff','#fff'];const P=Array.from({length:180},()=>({x:innerWidth/2,y:innerHeight*.35,vx:(Math.random()-.5)*16,vy:-Math.random()*14-4,r:Math.random()*6+3,c:cols[rnd(5)],a:Math.random()*6,s:(Math.random()-.5)*.3}));
+ const t0=performance.now();(function f(t){x.clearRect(0,0,innerWidth,innerHeight);P.forEach(p=>{p.vy+=.35;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.a+=p.s;x.save();x.translate(p.x,p.y);x.rotate(p.a);x.fillStyle=p.c;x.fillRect(-p.r,-p.r/2,p.r*2,p.r);x.restore()});if(t-t0<4500)requestAnimationFrame(f);else x.clearRect(0,0,innerWidth,innerHeight)})(t0)}
+
+function go(v){if(W.spinning)return;view=v;saveG();render();scrollTo(0,0)}
+
+/* ---------- HUB ---------- */
+function hubHTML(){
+ const cont=S&&S.phase!=='finished'?`<div class="strip"><div><b>Laufendes Spiel:</b> ${S.mode==='wheel'?'Shiki-Genkai Rad':'Auktion'} · ${S.players.map(p=>esc(p.name)).join(', ')}</div><div style="display:flex;gap:8px"><button class="btn gold" data-act="resume">Weiterspielen</button><button class="btn ghost" data-act="discard">Verwerfen</button></div></div>`:'';
+ return `<section class="hero"><div class="big"><h1>SHIN</h1><span class="jp k">真</span></div>
+ <div class="cap"><span class="jp">真・選抜闘技場</span> — „Shin Auswahl-Arena“</div>
+ <p>Dreht, bietet, baut eure Charaktere – und dann wird gestritten, wer gewinnt.</p></section>
+ ${cont}
+ <section class="modes">
+  <button class="mode" data-act="setup" data-m="wheel"><span class="jp wm">輪</span>
+   <svg viewBox="0 0 84 84"><circle cx="42" cy="44" r="34" fill="#1d1340" stroke="#a64dff" stroke-width="3"/>${[0,1,2,3,4,5,6,7].map(i=>`<path d="M42 44 L${42+34*Math.cos(i*Math.PI/4)} ${44+34*Math.sin(i*Math.PI/4)}" stroke="#a64dff" stroke-width="2"/>`).join('')}<path d="M42 44 L76 44 A34 34 0 0 1 66 68 Z" fill="#ff2e4d"/><circle cx="42" cy="44" r="8" fill="#ffd83a"/><path d="M36 2 L48 2 L42 14 Z" fill="#ff2e4d"/></svg>
+   <h2>Shiki-Genkai Rad</h2><div class="cap"><span class="jp">運命の輪</span> — „Rad des Schicksals“</div>
+   <div class="t">Das Rad dreht, ein Charakter kommt – und du entscheidest, für welchen Stat du ihn nimmst. Am Ende wird ausgewertet.</div><div class="go">Spiel einrichten →</div></button>
+  <button class="mode" data-act="setup" data-m="auction"><span class="jp wm">競</span>
+   <svg viewBox="0 0 84 84"><rect x="14" y="58" width="56" height="10" rx="3" fill="#1d1340" stroke="#a64dff" stroke-width="3"/><g transform="rotate(-35 42 36)"><rect x="22" y="20" width="40" height="16" rx="4" fill="#ff2e4d"/><rect x="38" y="36" width="8" height="30" rx="3" fill="#a64dff"/></g><circle cx="66" cy="18" r="9" fill="#ffd83a"/><text x="66" y="22" font-size="11" text-anchor="middle" fill="#1a1000" font-weight="700">$</text></svg>
+   <h2>Auktion</h2><div class="cap"><span class="jp">闇市の競売</span> — „Schwarzmarkt-Auktion“</div>
+   <div class="t">Jeder startet mit $${setup.budget}. Charaktere kommen einzeln, ihr bietet um eure Teams. Wer schlecht spart, bleibt leer.</div><div class="go">Spiel einrichten →</div></button>
+ </section>
+ <div class="strip"><div><b>${roster.length} Charaktere</b> in eurer Liste <span class="cap">· jeder hat bei jedem Dreh exakt die gleiche Chance</span></div><button class="btn" data-act="chars">Liste bearbeiten</button></div>`;
+}
+
+/* ---------- SETUP ---------- */
+function setupHTML(m){
+ const ps=setup.players.map((n,i)=>`<div class="prow"><span class="dot" style="background:${PCOL[i]}"></span><input class="inp" data-in="pname" data-i="${i}" value="${esc(n)}" maxlength="18" aria-label="Spieler ${i+1}">${setup.players.length>2?`<button class="btn ghost" data-act="pdel" data-i="${i}" aria-label="Entfernen">✕</button>`:''}</div>`).join('');
+ const np=setup.players.length;
+ let opts='';
+ if(m==='wheel'){
+  const need=np*STATS.length;
+  opts=`<div class="opt"><div><b>Keine Wiederholungen</b><div class="cap">Ein gezogener Charakter kommt im selben Spiel nicht nochmal</div></div><button class="tg ${setup.noRepeat?'on':''}" data-act="tg" data-k="noRepeat" aria-label="Keine Wiederholungen"></button></div>
+  <div class="opt"><div><b>Stats</b><div class="cap">${STATS.join(' · ')}</div></div></div>
+  ${setup.noRepeat&&roster.length<need?`<div class="warn">Ihr braucht ${need} Charaktere für ein Spiel ohne Wiederholungen, habt aber ${roster.length}. Wenn alle durch sind, wird neu gemischt.</div>`:''}`;
+ }else{
+  const cm=setup.countMode;
+  const autoN=Math.min(16,np*setup.team);
+  opts=`<div class="opt"><b>Startgeld pro Spieler ($)</b><input class="inp" type="number" min="1" max="999" data-in="budget" value="${setup.budget}"></div>
+  <div class="opt"><b>Teamgröße</b><input class="inp" type="number" min="1" max="8" data-in="team" value="${setup.team}"></div>
+  <div class="opt" style="flex-wrap:wrap"><b>Wie viele Charaktere kommen?</b><div class="seg">${[['auto','Automatisch'],['manual','Manuell'],['random','Zufällig']].map(([k,l])=>`<button class="${cm===k?'on':''}" data-act="cm" data-k="${k}">${l}</button>`).join('')}</div></div>
+  ${cm==='auto'?`<div class="opt"><span class="cap">Spieler × Teamgröße</span><b>${autoN} Charaktere</b></div>`:''}
+  ${cm==='manual'?`<div class="opt"><b>Anzahl (max. 16)</b><input class="inp" type="number" min="1" max="16" data-in="count" value="${setup.count}"></div>`:''}
+  ${cm==='random'?`<div class="opt"><b>Zwischen</b><span style="display:flex;gap:8px;align-items:center"><input class="inp" type="number" min="1" max="16" data-in="rmin" value="${setup.rmin}"> und <input class="inp" type="number" min="1" max="16" data-in="rmax" value="${setup.rmax}"></span></div><div class="cap">Keiner weiß, wie viele kommen – früh zuschlagen oder sparen?</div>`:''}
+  <div class="opt"><div><b>Hammer-Timer</b><div class="cap">Nach jedem Gebot läuft ein Countdown – bei 0 ist der Charakter verkauft</div></div><button class="tg ${setup.timer?'on':''}" data-act="tg" data-k="timer" aria-label="Hammer-Timer"></button></div>`;
+ }
+ return `<section class="sec"><h2>${m==='wheel'?'Shiki-Genkai Rad':'Auktion'}</h2><div class="cap"><span class="jp">${m==='wheel'?'準備・運命の輪':'準備・競売'}</span> — „Vorbereitung“</div>
+ <div class="grid2"><div class="card"><h3 style="margin-bottom:14px">Spieler (${np}/4)</h3>${ps}${np<4?'<button class="btn ghost" data-act="padd">+ Spieler</button>':''}</div>
+ <div class="card"><h3 style="margin-bottom:6px">Regeln</h3>${opts}</div></div>
+ <div style="margin-top:22px;display:flex;gap:10px;flex-wrap:wrap"><button class="btn hot" data-act="start" data-m="${m}" style="font-size:20px;padding:14px 34px">Spiel starten</button><button class="btn ghost" data-act="hub">Zurück</button></div></section>`;
+}
+
+function startGame(m){
+ if(!roster.length){toast('Erst Charaktere eintragen');return go('chars')}
+ const names=setup.players.map((n,i)=>n.trim()||('Spieler '+(i+1)));
+ if(m==='wheel'){
+  S={mode:'wheel',players:names.map(n=>({name:n,slots:{}})),turn:0,used:[],current:null,phase:'spin',noRepeat:setup.noRepeat,marks:{},fight:null,hist:[]};
+  W.segs=shuffle(roster).slice(0,24);W.rot=0;view='wheel';
+ }else{
+  let n=setup.countMode==='auto'?Math.min(16,names.length*setup.team):setup.countMode==='manual'?setup.count:(()=>{const a=Math.min(setup.rmin,setup.rmax),b=Math.max(setup.rmin,setup.rmax);return a+rnd(b-a+1)})();
+  n=Math.max(1,Math.min(16,n,roster.length));
+  if(n<(setup.countMode==='auto'?Math.min(16,names.length*setup.team):1))toast('Nicht genug Charaktere in der Liste – es kommen '+n);
+  S={mode:'auction',players:names.map(nm=>({name:nm,money:setup.budget,team:[]})),lots:shuffle(roster).slice(0,n),lot:0,bid:{amt:0,by:null},teamSize:setup.team,timer:setup.timer,phase:'reveal',ranking:[],secret:setup.countMode==='random'};
+  view='auction';
+ }
+ saveG();render();scrollTo(0,0);
+}
+
+/* ---------- RAD ---------- */
+const W={segs:[],rot:0,spinning:false,cv:null,lights:0,winId:null};
+function wheelHTML(){
+ return `<section class="arena"><div><div class="wheelbox" id="wbox">
+  <svg class="ptr" id="ptr" viewBox="0 0 46 62"><path d="M23 60 L4 14 A20 20 0 1 1 42 14 Z" fill="#ff2e4d" stroke="#ffd0d8" stroke-width="2"/><circle cx="23" cy="18" r="7" fill="#1a0610"/></svg>
+  <canvas id="wcv"></canvas><button class="spinbtn" data-act="spin" aria-label="Drehen"></button><div id="rvl"></div></div>
+  <div class="under" id="under"></div></div>
+  <div class="side"><div class="turn" id="turn"></div><div class="boards" id="boards"></div></div></section>`;
+}
+function wheelParts(){
+ const p=S.players[S.turn];
+ const t=$('#turn'),u=$('#under'),b=$('#boards');if(!t)return;
+ if(S.phase==='done'){t.innerHTML=`<div class="cap">Alle Builds sind fertig</div><h3>Zeit für die Auswertung</h3>`;u.innerHTML=`<button class="btn gold" data-act="toeval" style="font-size:20px;padding:14px 34px">Zur Auswertung</button>${S.hist.length?'<button class="btn ghost" data-act="undo">Rückgängig</button>':''}`}
+ else if(S.phase==='place'){t.innerHTML=`<div class="cap">Gezogen: <b style="color:var(--gold)">${esc(S.current.name)}</b></div><h3 style="color:${PCOL[S.turn]}">${esc(p.name)}, wähle einen Stat</h3><div class="cap">Tippe auf ein freies Feld in deinem Build</div>`;u.innerHTML=S.hist.length?'<button class="btn ghost" data-act="undo">Rückgängig</button>':''}
+ else{t.innerHTML=`<div class="cap">Am Zug</div><h3 style="color:${PCOL[S.turn]}">${esc(p.name)}</h3><div class="cap">Noch ${STATS.filter(s=>!p.slots[s]).length} Stats frei · Leertaste oder Mitte drücken</div>`;u.innerHTML=`<button class="btn hot" data-act="spin" ${W.spinning?'disabled':''}>DREHEN</button>${S.hist.length?'<button class="btn ghost" data-act="undo">Rückgängig</button>':''}`}
+ b.innerHTML=S.players.map((pl,i)=>{const act=i===S.turn&&S.phase!=='done';return `<div class="board ${act?'act':''}" style="--pc:${PCOL[i]}"><h3><span>${esc(pl.name)}</span><span class="cap">${STATS.filter(s=>pl.slots[s]).length}/8</span></h3>${STATS.map(s=>{const c=pl.slots[s];const open=act&&S.phase==='place'&&!c;return `<button class="slot ${open?'open':''}" ${open?`data-act="place" data-s="${s}"`:'tabindex="-1"'}><span>${s}</span><span>${c?esc(c.name):(open?'＋ hierhin':'—')}</span></button>`}).join('')}</div>`}).join('');
+ const r=$('#rvl');
+ if(S.phase==='place'&&S.current&&!W.spinning){if(!r.firstChild||r.dataset.id!==S.current.id){r.dataset.id=S.current.id;r.innerHTML=`<div class="reveal"><div><div class="cap"><span class="jp">召喚</span> — „Beschworen“</div><div class="n">${esc(S.current.name)}</div>${S.current.rank?`<div class="bar"><i style="width:${S.current.rank*10}%"></i></div><div class="cap">Stärke ${S.current.rank}/10</div>`:''}<div class="cap" style="margin-top:6px;color:${PCOL[S.turn]}">→ ${esc(p.name)} wählt</div></div></div>`}}
+ else{r.innerHTML='';r.dataset.id=''}
+}
+function drawWheel(){
+ const cv=W.cv;if(!cv||!cv.isConnected)return;const s=cv.clientWidth;if(!s)return;const d=devicePixelRatio||1;
+ if(cv.width!==Math.round(s*d)){cv.width=cv.height=Math.round(s*d)}
+ const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,s,s);
+ const c=s/2,R=c*.84,segs=W.segs.length?W.segs:[{name:'—',id:'x'}],n=segs.length,a=2*Math.PI/n;
+ const g=x.createRadialGradient(c,c,R*.9,c,c,c);g.addColorStop(0,'#2a1458');g.addColorStop(1,'#07060d');
+ x.beginPath();x.arc(c,c,c*.99,0,7);x.fillStyle=g;x.fill();
+ x.beginPath();x.arc(c,c,c*.95,0,7);x.strokeStyle='#a64dff';x.lineWidth=2;x.shadowColor='#a64dff';x.shadowBlur=16;x.stroke();x.shadowBlur=0;
+ const fills=['#2b1460','#170e36','#3d0f33','#1d1550'];
+ for(let i=0;i<n;i++){const a0=W.rot+i*a;x.beginPath();x.moveTo(c,c);x.arc(c,c,R,a0,a0+a);x.closePath();
+  const win=W.winId&&segs[i].id===W.winId;x.fillStyle=win?'#6b4a00':fills[n%2&&i===n-1?1:i%4];x.fill();
+  x.strokeStyle=win?'#ffd83a':'rgba(166,77,255,.55)';x.lineWidth=win?3:1.2;x.stroke();
+  x.save();x.translate(c,c);x.rotate(a0+a/2);x.textAlign='right';x.textBaseline='middle';
+  let fs=Math.max(9,Math.min(18,R*a*.42));x.font=`700 ${fs}px "Chakra Petch",sans-serif`;let t=segs[i].name;const maxw=R*.66;
+  while(x.measureText(t).width>maxw&&fs>9){fs-=1;x.font=`700 ${fs}px "Chakra Petch",sans-serif`}
+  while(x.measureText(t).width>maxw&&t.length>2)t=t.slice(0,-2)+'…';
+  x.fillStyle=win?'#ffd83a':'#f1ecff';x.fillText(t,R-12,0);x.restore()}
+ const L=40;for(let i=0;i<L;i++){const an=i/L*2*Math.PI,lx=c+Math.cos(an)*c*.9,ly=c+Math.sin(an)*c*.9,on=W.spinning?(i+W.lights)%4===0:(i%2===(W.lights%2));x.beginPath();x.arc(lx,ly,c*.018,0,7);x.fillStyle=on?(i%8<4?'#ffd83a':'#ff2e4d'):'#3a2b72';if(on){x.shadowColor=x.fillStyle;x.shadowBlur=10}x.fill();x.shadowBlur=0}
+ const hg=x.createRadialGradient(c,c-R*.05,0,c,c,R*.22);hg.addColorStop(0,'#3a1d70');hg.addColorStop(1,'#0c0920');
+ x.beginPath();x.arc(c,c,R*.22,0,7);x.fillStyle=hg;x.fill();x.strokeStyle='#ffd83a';x.lineWidth=2.5;x.shadowColor='#ffd83a';x.shadowBlur=14;x.stroke();x.shadowBlur=0;
+ x.fillStyle='#ff2e4d';x.font=`900 ${R*.2}px "Noto Sans JP",sans-serif`;x.textAlign='center';x.textBaseline='middle';x.shadowColor='#ff2e4d';x.shadowBlur=18;x.fillText('真',c,c+R*.01);x.shadowBlur=0;
+}
+let idleT=null;
+function initWheel(){W.cv=$('#wcv');if(!W.segs.length)W.segs=shuffle(roster).slice(0,24);drawWheel();const ro=new ResizeObserver(drawWheel);ro.observe(W.cv);clearInterval(idleT);idleT=setInterval(()=>{if(!W.spinning&&W.cv&&W.cv.isConnected){W.lights++;drawWheel()}else if(!W.cv||!W.cv.isConnected)clearInterval(idleT)},600);wheelParts()}
+function spin(){
+ if(W.spinning||!S||S.phase!=='spin')return;ac();
+ let pool=roster.filter(c=>!S.noRepeat||!S.used.includes(c.id));
+ if(!pool.length){S.used=[];pool=roster.slice();toast('Alle Charaktere waren dran – neu gemischt')}
+ const win=pool[rnd(pool.length)];
+ W.segs=pool.length<=24?shuffle(pool):shuffle([win,...shuffle(pool.filter(c=>c.id!==win.id)).slice(0,23)]);
+ const n=W.segs.length,a=2*Math.PI/n,idx=W.segs.findIndex(c=>c.id===win.id),TAU=2*Math.PI;
+ const target=-Math.PI/2-(idx+.5)*a+(Math.random()-.5)*a*.72;
+ const base=((W.rot%TAU)+TAU)%TAU,delta=(((target-base)%TAU)+TAU)%TAU;
+ const from=W.rot,to=W.rot+delta+(7+rnd(3))*TAU,dur=7000+rnd(1800);
+ W.spinning=true;W.winId=null;wheelParts();
+ const ptr=$('#ptr');const segAt=r=>Math.floor(((((-Math.PI/2-r)%TAU)+TAU)%TAU)/a);let last=segAt(from),t0=null,fr=0;
+ function f(t){if(t0===null)t0=t;const k=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-k,5);W.rot=from+(to-from)*e;
+  const sg=segAt(W.rot);if(sg!==last){last=sg;tick(1-k);if(ptr){ptr.style.transition='none';ptr.style.transform='translateX(-50%) rotate(-22deg)';requestAnimationFrame(()=>{ptr.style.transition='';ptr.style.transform='translateX(-50%)'})}}
+  if(++fr%3===0)W.lights++;drawWheel();
+  if(k<1)requestAnimationFrame(f);else{W.spinning=false;W.winId=win.id;W.rot=to;drawWheel();S.current=win;S.used.push(win.id);S.phase='place';saveG();boom();flash();const wb=$('#wbox');if(wb){wb.classList.remove('glow');void wb.offsetWidth;wb.classList.add('glow')}wheelParts()}}
+ requestAnimationFrame(f);
+}
+function place(stat){if(S.phase!=='place')return;const p=S.players[S.turn];if(p.slots[stat])return;p.slots[stat]=S.current;S.hist.push({p:S.turn,s:stat});S.current=null;W.winId=null;tone(520,.15,'triangle',.08,780);
+ const N=S.players.length;let nx=-1;for(let k=1;k<=N;k++){const j=(S.turn+k)%N;if(STATS.some(s=>!S.players[j].slots[s])){nx=j;break}}
+ if(nx<0)S.phase='done';else{S.turn=nx;S.phase='spin'}saveG();drawWheel();wheelParts()}
+function undo(){if(W.spinning||!S.hist.length)return;
+ if(S.phase==='place'){S.used=S.used.filter(id=>id!==S.current.id);S.current=null;S.phase='spin';W.winId=null}
+ else{const h=S.hist.pop();const c=S.players[h.p].slots[h.s];delete S.players[h.p].slots[h.s];S.turn=h.p;S.current=c;S.phase='place';W.winId=c.id}
+ saveG();drawWheel();wheelParts()}
+
+/* ---------- AUSWERTUNG RAD ---------- */
+function scoresW(){return S.players.map((p,i)=>{let s=0;STATS.forEach(st=>{const m=S.marks[st]||{};if(m.g===i)s+=2;if(m.b===i)s+=1});if(S.fight===i)s+=3;return s})}
+function evalHTML(){
+ const sc=scoresW();
+ return `<section class="sec"><h2>Auswertung</h2><div class="cap"><span class="jp">審判の時</span> — „Stunde des Urteils“</div>
+ <div class="legend"><span><b style="background:var(--gold);color:#1a1000">1.</b> Gelb = 1. Platz · 2 Punkte</span><span><b style="background:var(--blue);color:#001a26">2.</b> Blau = 2. Platz · 1 Punkt</span><span>Endkampf-Sieger · 3 Punkte</span><span>Feld antippen: Gelb → Blau → leer</span></div>
+ <div class="tbl"><table><thead><tr><th>Stat</th>${S.players.map((p,i)=>`<th style="color:${PCOL[i]}">${esc(p.name)}</th>`).join('')}</tr></thead><tbody>
+ ${STATS.map(st=>{const m=S.marks[st]||{};return `<tr><td class="stat">${st}</td>${S.players.map((p,i)=>{const c=p.slots[st];const cl=m.g===i?'g':m.b===i?'b':'';return `<td><button class="cell ${cl}" data-act="mark" data-s="${st}" data-i="${i}"><span>${c?esc(c.name):'—'}${c&&c.rank?`<small>Stärke ${c.rank}/10</small>`:''}</span>${cl?`<span class="bd">${cl==='g'?'1. · +2':'2. · +1'}</span>`:''}</button></td>`}).join('')}</tr>`}).join('')}
+ <tr><td class="stat">Endkampf</td>${S.players.map((p,i)=>`<td><button class="btn fightbtn ${S.fight===i?'on':''}" data-act="fight" data-i="${i}" style="width:100%">${S.fight===i?'Sieger · +3':'Gewinnt?'}</button></td>`).join('')}</tr>
+ <tr class="tot"><td class="stat">Punkte</td>${sc.map((s,i)=>`<td style="color:${PCOL[i]}">${s}</td>`).join('')}</tr></tbody></table></div>
+ <div style="margin-top:20px;display:flex;gap:10px;flex-wrap:wrap"><button class="btn gold" data-act="crown" style="font-size:20px;padding:14px 34px">Sieger küren</button><button class="btn ghost" data-act="backwheel">Zurück zum Rad</button></div></section>`;
+}
+function mark(st,i){const m=S.marks[st]=S.marks[st]||{};const cur=m.g===i?'g':m.b===i?'b':'';
+ if(cur===''){if(m.b===i)m.b=null;m.g=i;tone(880,.12,'triangle',.07)}else if(cur==='g'){m.g=null;m.b=i;tone(660,.12,'triangle',.07)}else{m.b=null;tone(300,.08,'triangle',.05)}
+ saveG();render()}
+
+/* ---------- AUKTION ---------- */
+let TM={end:0,iv:null,lastSec:0};
+const full=p=>p.team.length>=S.teamSize;
+function auctionHTML(){
+ const c=S.lots[S.lot],lead=S.bid.by;
+ const lotTxt=S.secret?`Charakter ${S.lot+1} · Anzahl geheim`:`Charakter ${Math.min(S.lot+1,S.lots.length)} / ${S.lots.length}`;
+ let stage;
+ if(S.phase==='done')stage=`<div class="lot">Auktion beendet</div><div class="cn">Alle Lose sind weg</div><div class="ctrl"><button class="btn gold" data-act="aeval" style="font-size:20px">Zur Auswertung</button></div>`;
+ else if(S.phase==='reveal')stage=`<div class="lot">${lotTxt}</div><div class="cn flick" id="cn">? ? ?</div><div class="ctrl"><button class="btn hot" data-act="draw" style="font-size:20px;padding:14px 34px">Nächsten Charakter ziehen</button></div>`;
+ else stage=`<div class="lot">${lotTxt}</div><div class="cn">${esc(c.name)}</div>${c.rank?`<div class="cap">Stärke ${c.rank}/10</div>`:''}
+  <div class="bidnow" style="margin-top:10px">${lead===null?'Noch kein Gebot':`$${S.bid.amt} · <span style="color:${PCOL[lead]}">${esc(S.players[lead].name)}</span>`}</div>
+  <div id="tmr"></div>
+  <div class="ctrl"><button class="btn gold" data-act="sold" ${lead===null?'disabled':''}>Zuschlag!</button><button class="btn ghost" data-act="pass">Keiner will ihn</button></div>`;
+ return `<section class="sec" style="padding-top:22px"><div class="stage"><span class="jp wm">競</span>${stage}</div>
+ <div class="bidders">${S.players.map((p,i)=>{const can=S.phase==='bidding'&&!full(p)&&lead!==i;const nb=v=>S.bid.amt+v;
+  return `<div class="bidder ${lead===i&&S.phase==='bidding'?'lead':''}" style="--pc:${PCOL[i]}"><h3><span>${esc(p.name)}</span><span class="money">$${p.money}</span></h3>
+  <div class="bb">${[1,2,5].map(v=>`<button class="btn" data-act="bid" data-i="${i}" data-v="${v}" ${can&&nb(v)<=p.money?'':'disabled'}>+${v}</button>`).join('')}<button class="btn" data-act="allin" data-i="${i}" ${can&&p.money>S.bid.amt?'':'disabled'}>All-in</button></div>
+  <ul class="team">${Array.from({length:S.teamSize},(_,k)=>{const t=p.team[k];return t?`<li><span>${esc(t.c.name)}</span><span class="money">$${t.price}</span></li>`:`<li class="e"><span>Platz ${k+1} frei</span><span></span></li>`}).join('')}</ul></div>`}).join('')}</div></section>`;
+}
+function bid(i,amt){const p=S.players[i];if(S.phase!=='bidding'||full(p)||S.bid.by===i||amt>p.money||amt<=S.bid.amt)return;S.bid={amt,by:i};tone(700+amt*20,.12,'square',.05);saveG();render();if(S.timer)startTimer()}
+function startTimer(){TM.end=performance.now()+7000;TM.lastSec=8;clearInterval(TM.iv);TM.iv=setInterval(()=>{const el=$('#tmr');const left=TM.end-performance.now();if(S.phase!=='bidding'||view!=='auction'){clearInterval(TM.iv);return}
+ const sec=Math.ceil(left/1000);if(el)el.innerHTML=`<span class="timer">${sec<=3?['','Zum Dritten…','Zum Zweiten…','Zum Ersten…'][sec]||'':''} ${Math.max(0,sec)}s</span>`;
+ if(sec!==TM.lastSec){TM.lastSec=sec;if(sec<=3&&sec>0)tone(440,.15,'square',.06)}
+ if(left<=0){clearInterval(TM.iv);sold()}},100)}
+function sold(){if(S.phase!=='bidding'||S.bid.by===null)return;clearInterval(TM.iv);const p=S.players[S.bid.by];p.money-=S.bid.amt;p.team.push({c:S.lots[S.lot],price:S.bid.amt});boom();flash();toast(`${S.lots[S.lot].name} geht an ${p.name} für $${S.bid.amt}`);nextLot()}
+function nextLot(){S.lot++;S.bid={amt:0,by:null};S.phase=(S.lot>=S.lots.length||S.players.every(full))?'done':'reveal';saveG();render()}
+function drawLot(){if(S.phase!=='reveal')return;ac();const el=$('#cn');const c=S.lots[S.lot];let k=0,steps=16;S.phase='drawing';
+ (function f(){if(!el.isConnected)return;if(k<steps){el.textContent=roster[rnd(roster.length)].name;tick(k/steps);k++;setTimeout(f,60+k*k*1.6)}else{S.phase='bidding';saveG();boom();flash();render()}})()}
+
+/* ---------- AUSWERTUNG AUKTION ---------- */
+function aevalHTML(){
+ const ord=['1.','2.','3.','4.'];
+ return `<section class="sec"><h2>Wer gewinnt?</h2><div class="cap"><span class="jp">審判の時</span> — „Stunde des Urteils“</div>
+ <p class="cap" style="font-size:15px">Diskutiert – dann tippt die Spieler in der Reihenfolge an: zuerst den Sieger, dann Platz 2 und so weiter.</p>
+ <div class="bidders">${S.players.map((p,i)=>{const r=S.ranking.indexOf(i);return `<button class="bidder pick" data-act="rank" data-i="${i}" style="--pc:${PCOL[i]}"><h3><span>${esc(p.name)}</span>${r>=0?`<span class="place">${ord[r]} Platz</span>`:'<span class="cap">antippen</span>'}</h3><div class="cap" style="margin:6px 0">Übrig: <span class="money">$${p.money}</span></div><ul class="team">${p.team.length?p.team.map(t=>`<li><span>${esc(t.c.name)}</span><span class="money">$${t.price}</span></li>`).join(''):'<li class="e">Kein Charakter ersteigert</li>'}</ul></button>`}).join('')}</div>
+ <div style="margin-top:20px;display:flex;gap:10px;flex-wrap:wrap"><button class="btn gold" data-act="crown" ${S.ranking.length?'':'disabled'} style="font-size:20px;padding:14px 34px">Sieger küren</button><button class="btn ghost" data-act="rreset">Plätze zurücksetzen</button></div></section>`;
+}
+
+/* ---------- SIEGER ---------- */
+function winHTML(){
+ let rows;
+ if(S.mode==='wheel'){const sc=scoresW();const ord=S.players.map((p,i)=>({i,s:sc[i]})).sort((a,b)=>b.s-a.s);let pl=0,prev=null;rows=ord.map((o,k)=>{if(o.s!==prev){pl=k+1;prev=o.s}return{i:o.i,pl,info:o.s+' Punkte'}})}
+ else{const rest=S.players.map((p,i)=>i).filter(i=>!S.ranking.includes(i));rows=[...S.ranking,...rest].map((i,k)=>({i,pl:S.ranking.includes(i)?k+1:'–',info:S.players[i].team.length+' Charaktere'}))}
+ const top=rows.filter(r=>r.pl!=='–').slice(0,3);
+ return `<section class="win"><div class="cap"><span class="jp">勝者</span> — „Sieger“</div><h2>${esc(S.players[rows[0].i].name)} gewinnt!</h2>
+ <div class="podium">${top.map((r,k)=>`<div class="pod p${k+1}"><div class="nm" style="color:${PCOL[r.i]}">${esc(S.players[r.i].name)}</div><div class="cap">${r.info}</div><div class="blk">${r.pl}</div></div>`).join('')}</div>
+ <div class="rest">${rows.slice(top.length).map(r=>`<div><span>${r.pl}. ${esc(S.players[r.i].name)}</span><span class="cap">${r.info}</span></div>`).join('')}</div>
+ <div style="margin-top:24px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn hot" data-act="rematch">Revanche</button><button class="btn ghost" data-act="backeval">Zurück zur Auswertung</button><button class="btn ghost" data-act="endgame">Zum Hub</button></div></section>`;
+}
+
+/* ---------- CHARAKTERE ---------- */
+let charQ='',clearArm=false;
+function charsHTML(){
+ const list=roster.filter(c=>c.name.toLowerCase().includes(charQ.toLowerCase()));
+ return `<section class="sec"><h2>Charaktere</h2><div class="cap"><span class="jp">名簿</span> — „Namensliste“ · ${roster.length} Einträge · jeder hat exakt die gleiche Chance</div>
+ <div class="grid2"><div class="card"><h3 style="margin-bottom:8px">Liste einfügen</h3><div class="cap" style="margin-bottom:8px">Ein Charakter pro Zeile, Stärke 1–10 optional:<br>Azriel Kijin – 10</div>
+ <textarea class="inp" id="bulk" placeholder="Name – 7&#10;Name – 10&#10;Name"></textarea>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn hot" data-act="cadd">Hinzufügen</button><button class="btn" data-act="crep">Liste ersetzen</button></div></div>
+ <div class="card"><div style="display:flex;gap:8px;flex-wrap:wrap"><input class="inp" id="cq" placeholder="Suchen…" value="${esc(charQ)}" style="flex:1"><button class="btn ghost" data-act="ccopy">Kopieren</button><button class="btn ghost" data-act="cclear">${clearArm?'Wirklich alle löschen?':'Alle löschen'}</button></div>
+ <div class="chips">${list.map(c=>`<span class="chip">${esc(c.name)}${c.rank?`<i>${c.rank}</i>`:''}<button data-act="cdel" data-id="${esc(c.id)}" aria-label="Löschen">✕</button></span>`).join('')||'<span class="cap">Keine Charaktere</span>'}</div></div></div></section>`;
+}
+function parse(txt){return txt.split('\n').map(l=>l.trim()).filter(Boolean).map((l,k)=>{const m=l.match(/^(.*?)[\s\-–—:;|,\t]+(\d{1,2})(\s*\/\s*10)?$/);let name=l,rank=null;if(m&&+m[2]>=1&&+m[2]<=10){name=m[1].trim();rank=+m[2]}return{id:'c'+Date.now().toString(36)+k+rnd(1e6),name:name.slice(0,40),rank}}).filter(c=>c.name)}
+
+/* ---------- RENDER ---------- */
+function render(){
+ const app=$('#app');
+ if(view!=='hub'&&view!=='chars'&&!view.startsWith('setup')&&!S)view='hub';
+ if(view==='hub')app.innerHTML=hubHTML();
+ else if(view.startsWith('setup'))app.innerHTML=setupHTML(view.split(':')[1]);
+ else if(view==='chars')app.innerHTML=charsHTML();
+ else if(view==='wheel'){app.innerHTML=wheelHTML();initWheel()}
+ else if(view==='eval')app.innerHTML=evalHTML();
+ else if(view==='auction'){if(S.phase==='drawing')S.phase='reveal';app.innerHTML=auctionHTML();if(S.phase==='bidding'&&S.timer&&S.bid.by!==null&&TM.end>performance.now())startTimerKeep()}
+ else if(view==='aeval')app.innerHTML=aevalHTML();
+ else if(view==='win')app.innerHTML=winHTML();
+}
+function startTimerKeep(){const end=TM.end;startTimer();TM.end=end}
+
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,i=+b.dataset.i;ac();
+ if(a==='hub')go('hub');
+ else if(a==='chars'){clearArm=false;go('chars')}
+ else if(a==='mute'){muted=!muted;sv('sd_mute',muted);updMute()}
+ else if(a==='setup')go('setup:'+b.dataset.m);
+ else if(a==='resume')go(S.view&&S.view!=='hub'&&S.view!=='chars'?S.view:(S.mode==='wheel'?'wheel':'auction'));
+ else if(a==='discard'||a==='endgame'){S=null;try{localStorage.removeItem('sd_game')}catch(x){}go('hub')}
+ else if(a==='padd'){if(setup.players.length<4){setup.players.push('Spieler '+(setup.players.length+1));saveS();render()}}
+ else if(a==='pdel'){setup.players.splice(i,1);saveS();render()}
+ else if(a==='tg'){setup[b.dataset.k]=!setup[b.dataset.k];saveS();render()}
+ else if(a==='cm'){setup.countMode=b.dataset.k;saveS();render()}
+ else if(a==='start')startGame(b.dataset.m);
+ else if(a==='spin')spin();
+ else if(a==='place')place(b.dataset.s);
+ else if(a==='undo')undo();
+ else if(a==='toeval')go('eval');
+ else if(a==='backwheel')go('wheel');
+ else if(a==='mark')mark(b.dataset.s,i);
+ else if(a==='fight'){S.fight=S.fight===i?null:i;tone(220,.3,'sawtooth',.06,110);saveG();render()}
+ else if(a==='crown'){go('win');fanfare();confetti()}
+ else if(a==='backeval')go(S.mode==='wheel'?'eval':'aeval');
+ else if(a==='rematch'){setup.players=S.players.map(p=>p.name);saveS();startGame(S.mode)}
+ else if(a==='draw')drawLot();
+ else if(a==='bid')bid(i,S.bid.amt+(+b.dataset.v));
+ else if(a==='allin')bid(i,S.players[i].money);
+ else if(a==='sold')sold();
+ else if(a==='pass'){clearInterval(TM.iv);toast('Niemand wollte '+S.lots[S.lot].name);nextLot()}
+ else if(a==='aeval')go('aeval');
+ else if(a==='rank'){if(!S.ranking.includes(i)){S.ranking.push(i);tone(600+S.ranking.length*80,.15,'triangle',.07);saveG();render()}}
+ else if(a==='rreset'){S.ranking=[];saveG();render()}
+ else if(a==='cadd'||a==='crep'){const n=parse($('#bulk').value);if(!n.length){toast('Nichts zum Einfügen');return}
+  if(a==='crep')roster=[];const have=new Set(roster.map(c=>c.name.toLowerCase()));const add=n.filter(c=>!have.has(c.name.toLowerCase())&&have.add(c.name.toLowerCase()));roster=roster.concat(add);saveR();toast(add.length+' Charaktere hinzugefügt');render()}
+ else if(a==='cdel'){roster=roster.filter(c=>c.id!==b.dataset.id);saveR();render()}
+ else if(a==='cclear'){if(!clearArm){clearArm=true;render();return}roster=[];clearArm=false;saveR();render()}
+ else if(a==='ccopy'){const t=roster.map(c=>c.rank?`${c.name} – ${c.rank}`:c.name).join('\n');navigator.clipboard.writeText(t).then(()=>toast('Liste kopiert'),()=>toast('Kopieren nicht möglich'))}
+});
+document.addEventListener('input',e=>{const t=e.target;
+ if(t.id==='cq'){charQ=t.value;const pos=t.selectionStart;render();const n=$('#cq');n.focus();n.setSelectionRange(pos,pos);return}
+ const k=t.dataset.in;if(!k)return;
+ if(k==='pname'){setup.players[+t.dataset.i]=t.value;saveS();return}
+ const v=Math.round(+t.value);if(!isFinite(v)||v<1)return;
+ const lim={budget:999,team:8,count:16,rmin:16,rmax:16}[k];setup[k]=Math.min(lim,v);saveS();
+});
+document.addEventListener('change',e=>{if(e.target.dataset.in&&e.target.type==='number')render()});
+document.addEventListener('keydown',e=>{if(e.code==='Space'&&view==='wheel'&&!/INPUT|TEXTAREA|BUTTON/.test(document.activeElement.tagName)){e.preventDefault();spin()}});
+
+updMute();render();
+if(document.fonts)document.fonts.ready.then(()=>{if(view==='wheel')drawWheel()});
+}
+</script>
+</body>
+</html>
