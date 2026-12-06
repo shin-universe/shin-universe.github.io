@@ -92,11 +92,12 @@ button,input,select,textarea{font:inherit;color:inherit}
 /* RAD */
 .arena{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;padding:22px 0 48px;align-items:start}
 @media(max-width:900px){.arena{grid-template-columns:minmax(0,1fr)}}
-.wheelbox{position:relative;width:min(100%,600px);aspect-ratio:1;margin:0 auto}
+.wheelbox{position:relative;width:min(100%,680px);aspect-ratio:1;margin:0 auto}
 .wheelbox canvas{position:absolute;inset:0;width:100%;height:100%}
 .ptr{position:absolute;left:50%;top:-6px;width:46px;height:62px;transform:translateX(-50%);transform-origin:50% 18%;z-index:3;filter:drop-shadow(0 0 10px rgba(255,46,77,.9));transition:transform .12s ease-out}
 .wheelbox.glow canvas{animation:pulse 1.2s ease-out}
 @keyframes pulse{0%{filter:brightness(2.2) saturate(1.4)}100%{filter:none}}
+.pname{text-align:center;margin-top:12px;font-family:"Chakra Petch";font-weight:700;font-size:clamp(22px,3.4vw,34px);min-height:1.3em;color:var(--gold);text-shadow:0 0 18px rgba(255,216,58,.5);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .spinbtn{position:absolute;left:50%;top:50%;width:26%;height:26%;transform:translate(-50%,-50%);border-radius:50%;border:0;background:transparent;cursor:pointer;z-index:2}
 .under{text-align:center;margin-top:14px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 .under .btn.hot{font-size:20px;padding:14px 38px}
@@ -289,7 +290,7 @@ function startGame(m){
  const names=setup.players.map((n,i)=>n.trim()||('Spieler '+(i+1)));
  if(m==='wheel'){
   S={mode:'wheel',players:names.map(n=>({name:n,slots:{}})),turn:0,used:[],current:null,phase:'spin',noRepeat:setup.noRepeat,marks:{},fight:null,hist:[]};
-  W.segs=shuffle(roster).slice(0,24);W.rot=0;view='wheel';
+  W.segs=shuffle(roster);W.lab=null;W.rot=0;view='wheel';
  }else{
   let n=setup.countMode==='auto'?Math.min(16,names.length*setup.team):setup.countMode==='manual'?setup.count:(()=>{const a=Math.min(setup.rmin,setup.rmax),b=Math.max(setup.rmin,setup.rmax);return a+rnd(b-a+1)})();
   n=Math.max(1,Math.min(16,n,roster.length));
@@ -306,11 +307,12 @@ function wheelHTML(){
  return `<section class="arena"><div><div class="wheelbox" id="wbox">
   <svg class="ptr" id="ptr" viewBox="0 0 46 62"><path d="M23 60 L4 14 A20 20 0 1 1 42 14 Z" fill="#ff2e4d" stroke="#ffd0d8" stroke-width="2"/><circle cx="23" cy="18" r="7" fill="#1a0610"/></svg>
   <canvas id="wcv"></canvas><button class="spinbtn" data-act="spin" aria-label="Drehen"></button><div id="rvl"></div></div>
-  <div class="under" id="under"></div></div>
+  <div class="pname" id="pname">&nbsp;</div><div class="cap" style="text-align:center" id="wcount"></div><div class="under" id="under"></div></div>
   <div class="side"><div class="turn" id="turn"></div><div class="boards" id="boards"></div></div></section>`;
 }
 function wheelParts(){
  const p=S.players[S.turn];
+ const pn=$('#pname'),wc=$('#wcount');if(pn&&!W.spinning){const TAU=2*Math.PI,a=TAU/(W.segs.length||1);const i=Math.floor(((((-Math.PI/2-W.rot)%TAU)+TAU)%TAU)/a);pn.textContent=S.phase==='place'&&S.current?S.current.name:(W.segs[i]?W.segs[i].name:' ')}if(wc)wc.textContent=`${W.segs.length} Charaktere auf dem Rad · jeder hat die gleiche Chance`+(S.noRepeat&&S.used.length?` · ${S.used.length} schon gezogen`:'');
  const t=$('#turn'),u=$('#under'),b=$('#boards');if(!t)return;
  if(S.phase==='done'){t.innerHTML=`<div class="cap">Alle Builds sind fertig</div><h3>Zeit für die Auswertung</h3>`;u.innerHTML=`<button class="btn gold" data-act="toeval" style="font-size:20px;padding:14px 34px">Zur Auswertung</button>${S.hist.length?'<button class="btn ghost" data-act="undo">Rückgängig</button>':''}`}
  else if(S.phase==='place'){t.innerHTML=`<div class="cap">Gezogen: <b style="color:var(--gold)">${esc(S.current.name)}</b></div><h3 style="color:${PCOL[S.turn]}">${esc(p.name)}, wähle einen Stat</h3><div class="cap">Tippe auf ein freies Feld in deinem Build</div>`;u.innerHTML=S.hist.length?'<button class="btn ghost" data-act="undo">Rückgängig</button>':''}
@@ -329,27 +331,26 @@ function drawWheel(){
  x.beginPath();x.arc(c,c,c*.99,0,7);x.fillStyle=g;x.fill();
  x.beginPath();x.arc(c,c,c*.95,0,7);x.strokeStyle='#a64dff';x.lineWidth=2;x.shadowColor='#a64dff';x.shadowBlur=16;x.stroke();x.shadowBlur=0;
  const fills=['#2b1460','#170e36','#3d0f33','#1d1550'];
- for(let i=0;i<n;i++){const a0=W.rot+i*a;x.beginPath();x.moveTo(c,c);x.arc(c,c,R,a0,a0+a);x.closePath();
-  const win=W.winId&&segs[i].id===W.winId;x.fillStyle=win?'#6b4a00':fills[n%2&&i===n-1?1:i%4];x.fill();
-  x.strokeStyle=win?'#ffd83a':'rgba(166,77,255,.55)';x.lineWidth=win?3:1.2;x.stroke();
-  x.save();x.translate(c,c);x.rotate(a0+a/2);x.textAlign='right';x.textBaseline='middle';
-  let fs=Math.max(9,Math.min(18,R*a*.42));x.font=`700 ${fs}px "Chakra Petch",sans-serif`;let t=segs[i].name;const maxw=R*.66;
-  while(x.measureText(t).width>maxw&&fs>9){fs-=1;x.font=`700 ${fs}px "Chakra Petch",sans-serif`}
-  while(x.measureText(t).width>maxw&&t.length>2)t=t.slice(0,-2)+'…';
-  x.fillStyle=win?'#ffd83a':'#f1ecff';x.fillText(t,R-12,0);x.restore()}
+ const many=n>40;if(!W.lab||W.labS!==s){W.labS=s;let fs=Math.max(6,Math.min(18,R*a*(many?.78:.42)));const maxw=R*(many?.74:.66);W.lab=segs.map(sg=>{let f=fs;x.font=`700 ${f}px "Chakra Petch",sans-serif`;let t=sg.name;while(x.measureText(t).width>maxw&&f>Math.max(6,fs-3)){f-=.5;x.font=`700 ${f}px "Chakra Petch",sans-serif`}while(x.measureText(t).width>maxw&&t.length>2)t=t.slice(0,-2)+'…';return{t,f}})}
+ for(let i=0;i<n;i++){const a0=W.rot+i*a;x.beginPath();x.moveTo(c,c);x.arc(c,c,R,a0,a0+a+(many?.004:0));x.closePath();
+  const win=W.winId&&segs[i].id===W.winId;x.fillStyle=win?'#8a6200':fills[n%4&&i===n-1?1:i%4];x.fill();
+  if(!many||win){x.strokeStyle=win?'#ffd83a':'rgba(166,77,255,.55)';x.lineWidth=win?3:1.2;x.stroke()}
+  const lb=W.lab[i];x.save();x.translate(c,c);x.rotate(a0+a/2);x.textAlign='right';x.textBaseline='middle';x.font=`700 ${lb.f}px "Chakra Petch",sans-serif`;
+  x.fillStyle=win?'#ffd83a':'#f1ecff';x.fillText(lb.t,R-8,0);x.restore()}
+ if(many){x.beginPath();x.arc(c,c,R,0,7);x.strokeStyle='rgba(166,77,255,.7)';x.lineWidth=1.5;x.stroke()}
  const L=40;for(let i=0;i<L;i++){const an=i/L*2*Math.PI,lx=c+Math.cos(an)*c*.9,ly=c+Math.sin(an)*c*.9,on=W.spinning?(i+W.lights)%4===0:(i%2===(W.lights%2));x.beginPath();x.arc(lx,ly,c*.018,0,7);x.fillStyle=on?(i%8<4?'#ffd83a':'#ff2e4d'):'#3a2b72';if(on){x.shadowColor=x.fillStyle;x.shadowBlur=10}x.fill();x.shadowBlur=0}
  const hg=x.createRadialGradient(c,c-R*.05,0,c,c,R*.22);hg.addColorStop(0,'#3a1d70');hg.addColorStop(1,'#0c0920');
  x.beginPath();x.arc(c,c,R*.22,0,7);x.fillStyle=hg;x.fill();x.strokeStyle='#ffd83a';x.lineWidth=2.5;x.shadowColor='#ffd83a';x.shadowBlur=14;x.stroke();x.shadowBlur=0;
  x.fillStyle='#ff2e4d';x.font=`900 ${R*.2}px "Noto Sans JP",sans-serif`;x.textAlign='center';x.textBaseline='middle';x.shadowColor='#ff2e4d';x.shadowBlur=18;x.fillText('真',c,c+R*.01);x.shadowBlur=0;
 }
 let idleT=null;
-function initWheel(){W.cv=$('#wcv');if(!W.segs.length)W.segs=shuffle(roster).slice(0,24);drawWheel();const ro=new ResizeObserver(drawWheel);ro.observe(W.cv);clearInterval(idleT);idleT=setInterval(()=>{if(!W.spinning&&W.cv&&W.cv.isConnected){W.lights++;drawWheel()}else if(!W.cv||!W.cv.isConnected)clearInterval(idleT)},600);wheelParts()}
+function initWheel(){W.cv=$('#wcv');if(!W.segs.length||W.segs.length<Math.min(roster.length,25)){const pool=roster.filter(c=>!S.noRepeat||!S.used.includes(c.id));W.segs=shuffle(pool.length?pool:roster);W.lab=null}drawWheel();const ro=new ResizeObserver(drawWheel);ro.observe(W.cv);clearInterval(idleT);idleT=setInterval(()=>{if(!W.spinning&&W.cv&&W.cv.isConnected){W.lights++;drawWheel()}else if(!W.cv||!W.cv.isConnected)clearInterval(idleT)},600);wheelParts()}
 function spin(){
  if(W.spinning||!S||S.phase!=='spin')return;ac();
  let pool=roster.filter(c=>!S.noRepeat||!S.used.includes(c.id));
  if(!pool.length){S.used=[];pool=roster.slice();toast('Alle Charaktere waren dran – neu gemischt')}
  const win=pool[rnd(pool.length)];
- W.segs=pool.length<=24?shuffle(pool):shuffle([win,...shuffle(pool.filter(c=>c.id!==win.id)).slice(0,23)]);
+ {const ids=new Set(pool.map(c=>c.id));const keep=W.segs.filter(c=>ids.has(c.id));W.segs=keep.length===pool.length?keep:shuffle(pool);W.lab=null}
  const n=W.segs.length,a=2*Math.PI/n,idx=W.segs.findIndex(c=>c.id===win.id),TAU=2*Math.PI;
  const target=-Math.PI/2-(idx+.5)*a+(Math.random()-.5)*a*.72;
  const base=((W.rot%TAU)+TAU)%TAU,delta=(((target-base)%TAU)+TAU)%TAU;
@@ -357,7 +358,7 @@ function spin(){
  W.spinning=true;W.winId=null;wheelParts();
  const ptr=$('#ptr');const segAt=r=>Math.floor(((((-Math.PI/2-r)%TAU)+TAU)%TAU)/a);let last=segAt(from),t0=null,fr=0;
  function f(t){if(t0===null)t0=t;const k=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-k,5);W.rot=from+(to-from)*e;
-  const sg=segAt(W.rot);if(sg!==last){last=sg;tick(1-k);if(ptr){ptr.style.transition='none';ptr.style.transform='translateX(-50%) rotate(-22deg)';requestAnimationFrame(()=>{ptr.style.transition='';ptr.style.transform='translateX(-50%)'})}}
+  const sg=segAt(W.rot);if(sg!==last){last=sg;tick(1-k);const pn=$('#pname');if(pn)pn.textContent=W.segs[sg].name;if(ptr){ptr.style.transition='none';ptr.style.transform='translateX(-50%) rotate(-22deg)';requestAnimationFrame(()=>{ptr.style.transition='';ptr.style.transform='translateX(-50%)'})}}
   if(++fr%3===0)W.lights++;drawWheel();
   if(k<1)requestAnimationFrame(f);else{W.spinning=false;W.winId=win.id;W.rot=to;drawWheel();S.current=win;S.used.push(win.id);S.phase='place';saveG();boom();flash();const wb=$('#wbox');if(wb){wb.classList.remove('glow');void wb.offsetWidth;wb.classList.add('glow')}wheelParts()}}
  requestAnimationFrame(f);
