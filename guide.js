@@ -8,7 +8,8 @@ const uaById=Object.fromEntries(UA.map(a=>[a.id,a]));
 const rnd=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const CX=["","Simple","Medium","Complex","Very complex"];
-const DISC="**Remember:** I'm only a scripted bot, not JP. I can't make a finished Shiki-Genkai for you, only give you a direction and ideas. JP gives the final blessing, may ask for changes, and in the worst case it might not work the way you imagined. You have to be okay with that risk.";
+const DISC_FULL="**Remember:** I'm only a scripted bot, not JP. I can't make a finished Shiki-Genkai for you, only give you a direction and ideas. JP gives the final blessing, may ask for changes, and in the worst case it might not work the way you imagined. You have to be okay with that risk.";
+let discShown=0;const disc=()=>discShown++?"_Just a direction. JP has the final word._":DISC_FULL;
 
 /* ---------- text helpers ---------- */
 const norm=s=>(" "+String(s).toLowerCase().replace(/[ä]/g,"a").replace(/[ö]/g,"o").replace(/[ü]/g,"u").replace(/ß/g,"ss").replace(/[ōō]/g,"o").replace(/ū/g,"u").replace(/[’`´]/g,"'").replace(/[^a-z0-9%'&\- ]+/g," ").replace(/-/g," ").replace(/\s+/g," ").trim()+" ");
@@ -230,12 +231,12 @@ function wsResult(){const w=C.ws;w.step="done";const u=w.type,th=w.theme,tn=th?t
  const ideas=genIdeas(u,6,"ws");if(!w.focus)w.focus={...FOCUS.Balanced};
  const recs=new Set(t.ua.slice(0,3));if(th&&!th.ideas.some(x=>x[0]==="def"))recs.add("ten");if(u===1)recs.add("shu");
  const cxTip=u===8?"As a Jin user you can mix freely, but every mix still costs Control.":"";
- return R(`**${tn} × ${t.n}** · fit: **${STARS[fit]}**\n${USE[u].replace(/\{t\}/g,tn.toLowerCase())}${fit<=1?`\n\nHonestly: ${tn} and ${t.n} don't click naturally. It's possible, but you'll lean on weaker types. ${th?"Better fits: "+bestTypes(th).filter(x=>x[1]>=2).slice(0,3).map(x=>tName(x[0])).join(", ")+".":""}`:""}\n\n**Your helpers:** ${nb}.\n\n**Your focus:** ${focusTxt(w.focus||FOCUS.Balanced)}\n**Technique ideas** (examples to inspire you, not a finished kit):\n${ideas.join("\n")}\n\nYou don't need every category. Weight it however fits your character, and swap out anything you don't like.\n\n**Genkai worth learning:** ${[...recs].map(id=>uaById[id].n).join(", ")}.\n**Control:** a normal fighter might take one complex idea from here, or several simple ones. ${cxTip}\n\n${DISC}`,[["More ideas","more ideas"],["Change focus",()=>wsAskFocus()],["Check my own technique","check a technique"],["Try another type",()=>{C.ws.step="type";return wsAskType()}],["New theme",()=>wsStart(null,null)]])}
+ return R(`**${tn} × ${t.n}** · fit: **${STARS[fit]}**\n${USE[u].replace(/\{t\}/g,tn.toLowerCase())}${fit<=1?`\n\nHonestly: ${tn} and ${t.n} don't click naturally. It's possible, but you'll lean on weaker types. ${th?"Better fits: "+bestTypes(th).filter(x=>x[1]>=2).slice(0,3).map(x=>tName(x[0])).join(", ")+".":""}`:""}\n\n**Your helpers:** ${nb}.\n\n**Your focus:** ${focusTxt(w.focus||FOCUS.Balanced)}\n**Technique ideas** (examples to inspire you, not a finished kit):\n${ideas.join("\n")}\n\nYou don't need every category. Weight it however fits your character, and swap out anything you don't like.\n\n**Genkai worth learning:** ${[...recs].map(id=>uaById[id].n).join(", ")}.\n**Control:** a normal fighter might take one complex idea from here, or several simple ones. ${cxTip}\n\n${disc()}`,[["More ideas","more ideas"],["Change focus",()=>wsAskFocus()],["Check my own technique","check a technique"],["Try another type",()=>{C.ws.step="type";return wsAskType()}],["New theme",()=>wsStart(null,null)]])}
 function wsMore(){const w=C.ws;if(!w||w.type==null)return null;const tn=w.theme?w.theme.n:w.custom;return R(`**More ${tn} × ${tName(w.type)} ideas** (focus: ${focusTxt(w.focus||FOCUS.Balanced)}):\n${genIdeas(w.type,5,"ws").join("\n")}\n\nJust inspiration. Keep what fits, drop the rest.`,[["Even more","more ideas"],["Change focus",()=>wsAskFocus()],["Check my own technique","check a technique"],["New theme",()=>wsStart(null,null)]])}
 function customTheme(q){let s=norm(q).trim().replace(/\b(my|theme|genkai|shiki|is|it'?s|its|i want|i'd like|i would like|maybe|something like|something with|about|a|an|the|to be|with|like|power|ability)\b/g," ").replace(/\s+/g," ").trim();if(!s)return null;s=s.split(" ").slice(0,3).join(" ");return s.charAt(0).toUpperCase()+s.slice(1)}
 
 /* ---------- technique check ---------- */
-const TYPEV=[[0,/\b(my body|myself|my own|faster|speed|my skin|my arms?|my legs?|my fists?|punch|punches|kick|run|running|jump|reflex|reflexes|stronger body|my blood|my muscles|harden my)\b/],[1,/\b(reinforc\w*|strengthen|sharpen|harden (the|a|my) (sword|blade|weapon|object|shield|bat|chain|rope)|my (sword|weapon|blade|bat|knife|shield|gun)|weapon|object|objects)\b/],[2,/\b(shape|shaped|take the shape|turn my shin into an? |into the shape|transform into an?|form of an?|looks like an?)\b/],[3,/\b(create|creates|creating|summon|summons|conjure|forge|construct|spawn|materiali\w*|make an? (real|wall|blade|chain|object)|wall of)\b/],[4,/\b(turn(s)? (my shin )?into (fire|ice|lightning|poison|acid|electricity)|properties|elastic|sticky|stick|sticks|burning|freezing|frozen|poisonous|toxic|electrified|coat(ed|s)? (it|my shin) in)\b/],[5,/\b(shoot|shoots|fire (a|an|at)|throw|throws|projectile|beam|blast|send|sends|launch|ranged|trap|traps|mark|marks|leave|left behind|delayed|bomb|mine|from a distance|far away)\b/],[6,/\b(control|controls|controlling|manipulat\w*|bend|lift|pull|push|steer|puppet|take over|move (the|existing|objects|water|shadows))\b/],[7,/\b(amplif\w*|boost|boosts|increase|multipl\w*|charge|overload|explode|explosion|energy|turn up|intensif\w*)\b/]];
+const TYPEV=[[0,/\b(my body|myself|my own|faster|speed|my skin|my arms?|my legs?|my fists?|punch|punches|kick|run|running|jump|reflex|reflexes|stronger body|my blood|my muscles|harden my)\b/],[1,/\b(reinforc\w*|strengthen|sharpen|harden (the|a|my) (sword|blade|weapon|object|shield|bat|chain|rope)|my (sword|weapon|blade|bat|knife|shield|gun)|weapon|object|objects)\b/],[2,/\b(shape|shaped|take the shape|turn my shin into an? |into the shape|transform into an?|form of an?|looks like an?)\b/],[3,/\b(create|creates|creating|summon|summons|conjure|forge|construct|spawn|materiali\w*|make an? (real|wall|blade|chain|object)|wall of)\b/],[4,/\b(fire|flames?|ice|frost|lightning|electric\w*|poison\w*|acid|burning|turn(s)? (my shin )?into (fire|ice|lightning|poison|acid|electricity)|properties|elastic|sticky|stick|sticks|burning|freezing|frozen|poisonous|toxic|electrified|coat(ed|s)? (it|my shin) in)\b/],[5,/\b(shoot|shoots|fire (a|an|at)|throw|throws|projectile|beam|blast|send|sends|launch|ranged|trap|traps|mark|marks|leave|left behind|delayed|bomb|mine|from a distance|far away)\b/],[6,/\b(control|controls|controlling|manipulat\w*|bend|lift|pull|push|steer|puppet|take over|move (the|existing|objects|water|shadows))\b/],[7,/\b(amplif\w*|boost|boosts|increase|multipl\w*|charge|overload|explode|explosion|energy|turn up|intensif\w*)\b/]];
 const EXTRA=/\b(chain|chains|chaining|stun|stuns|stunned|shock|shocks|slow|slows|paraly\w*|bind|binds|every|all enemies|multiple|several|area|aoe|homing|follows|bounce|bounces|explode|explodes|heal|heals|invisible|permanent|spreads|duplicate|copies|clone|clones|then|also|and then|after that|plus|while|at the same time)\b/g;
 const COND=/\b(only (if|when|after|while|on)|after (i|they)|requires?|costs?|as long as|once per|cooldown|charge time|condition|conditions|if i|when i touch|after touching)\b/;
 function checkTech(q){const n=norm(q);const flags=FLAGS.filter(f=>f.re.test(n));
@@ -256,13 +257,20 @@ function checkTech(q){const n=norm(q);const flags=FLAGS.filter(f=>f.re.test(n));
  if(helps.length)t+=`**Genkai that help:** ${[...new Set(helps)].map(id=>uaById[id].n).join(", ")}.\n`;
  }
  const verdict=flags.length?"Unlikely as described. With limits like the ones above, maybe.":lvl>=4?"Possible in theory, but very demanding. Expect JP to ask for limits.":"Looks workable as a direction.";
- t+=`\n**Verdict:** ${verdict}\n\n${DISC}`;
+ t+=`\n**Verdict:** ${verdict}\n\n${disc()}`;
  return R(t,[["Check another","check a technique"],["What makes it complex?","what makes a technique complex"],["Build a Shiki-Genkai",()=>wsStart(null,u)]])}
 
 /* ---------- FAQ fallback ---------- */
 function faqScore(n){let best=null,bs=0;for(const f of FAQ){let s=0;for(const k of f[0]){const kk=" "+k+" ";if(n.includes(kk))s+=k.includes(" ")?3:(k.length<=3?1:2)}if(s>bs){bs=s;best=f}}return bs>=2?best:(bs>=1&&n.trim().split(" ").length<=4?best:null)}
-function fallback(){return R(`I'm not sure what you mean. I'm a scripted guide, so I understand best when you ask about one thing at a time, like:\n• "What is Emission?" · "Emission vs Manipulation"\n• "What does Kar do?" · "What do I need for Ken?"\n• "What is Output?" · "Build a Shiki-Genkai"\n• "Can I have a Shiki-Genkai that stops time?"\n\nFor anything about the current story, ask JP on Discord.`,[["Shin types","list all types"],["Genkai","list Genkai"],["Build a Shiki-Genkai","build a genkai"],["How do I join?","how do i join"]])}
-function topics(){return R(`**What do you want to know?**`,[["Shin types","list all types"],["Genkai","list Genkai"],["Reservoir, Output, Control","what are reservoir output and control"],["Build a Shiki-Genkai","build a genkai"],["Check a technique","check a technique"],["Good ability kit","what should a good ability kit cover"],["The world","what is the world like"],["Rules","how do rolls work"],["Joining","how do i join"]])}
+const FB_OPEN=["Hmm, I didn't quite get that.","Not sure I follow.","That one's outside what I know.","I couldn't match that to anything yet."];
+function guesses(q){const n=norm(q);const out=[];const es=entities(q);
+ es.slice(0,2).forEach(e=>{if(e.k==="type")out.push(["What is "+tName(e.id)+"?",`what is ${tName(e.id)}`]);if(e.k==="ua")out.push(["What is "+uaById[e.id].n+"?",`what is ${uaById[e.id].n}`]);if(e.k==="theme")out.push([thById[e.id].n+" as a Shiki-Genkai",`${thById[e.id].n} genkai`])});
+ const sc=FAQ.map(f=>[f,f[0].reduce((a,k)=>a+(n.includes(" "+k+" ")?1:0)+(k.length>4&&n.split(" ").some(w=>w.length>4&&lev(w,k)<=1)?1:0),0)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,2);
+ sc.forEach(([f])=>out.push([f[0][0].charAt(0).toUpperCase()+f[0][0].slice(1)+"?",f[0][0]]));
+ return out.slice(0,3)}
+function fallback(q){const g=q?guesses(q):[];
+ return R(`${rnd(FB_OPEN)} ${g.length?"Did you mean one of these?":"Try asking it a bit differently, or pick a topic:"}\n\nFor anything about the current story or your own character, JP is the one to ask on Discord.`,g.length?[...g,["Topics","topics"]]:[["Shin types","list all types"],["Genkai","list genkai"],["Build a Shiki-Genkai","build a genkai"],["How do I join?","how do i join"]])}
+function topics(){return R(`**What do you want to know?**`,[["Shin types","list all types"],["Genkai","list genkai"],["Reservoir, Output, Control","what are reservoir output and control"],["Build a Shiki-Genkai","build a genkai"],["Check a technique","check a technique"],["Can I mix types?","can i mix types"],["The world","what is the world like"],["Rules","how do rolls work"],["Joining","how do i join"]])}
 
 /* ---------- router ---------- */
 function respond(q){
@@ -291,7 +299,13 @@ function respond(q){
  if((/ shiki /.test(n)||/ (personal|own) (ability|power|genkai) /.test(n)||/ shikigenkai /.test(n))&&!(I.build.test(n)&&!/\b(how|can|what)\b/.test(n))&&!ths.length&&!FLAGS.some(f=>f.re.test(n))){const r=shikiAns(n,tys);if(r)return r}
  /* small talk */
  if(I.hi.test(n))return R("Hey. Ask me anything about Shin, the types, the Genkai, or let's build a Shiki-Genkai together.",[["Topics","topics"],["Build a Shiki-Genkai","build a genkai"]]);
- if(I.thx.test(n)&&n.trim().split(" ").length<=5)return R("Anytime. Anything else?",[["Topics","topics"]]);
+ if(I.thx.test(n)&&n.trim().split(" ").length<=5)return R(rnd(["Anytime.","Glad it helped.","Sure thing."])+" Anything else?",[["Topics","topics"]]);
+ if(/^ (ok|okay|k|kk|cool|nice|great|awesome|lol|haha|hahaha|lmao|damn|wow|sick|crazy|interesting|got it|i see|alright|bet|fair|true) [!.]*$/.test(n))return R(rnd(["Right?","Nice.","Got it.","Fair."])+" Want to dig into something else?",[["Build a Shiki-Genkai","build a genkai"],["Can I mix types?","can i mix types"],["Topics","topics"]]);
+ if(/\b(how are you|how r u|hows it going|how's it going|whats up|what's up|wassup)\b/.test(n))return R("All good here, just waiting for someone to ask about Shin. What do you want to know?",[["Topics","topics"]]);
+ if(/\b(who are you|what are you|are you (a )?(bot|ai|human|real|jp)|who made you|who built you)\b/.test(n))return R("I'm the guide of this site. I know the system: types, Genkai, Shiki-Genkai, stats, rules. I'm not JP, though, so I can't approve anything for your character. For that you talk to him.",[["Topics","topics"],["Build a Shiki-Genkai","build a genkai"]]);
+ if(/\b(best|strongest|most op|overpowered|broken) (type|shin type)\b|\bwhich type is (the )?(best|strongest)\b/.test(n))return R("There's **no best type**. A smart user with a \"weak\" type beats a careless user with a strong one, and your **Shiki-Genkai** matters more than the type. Every type has a home field and a weak spot on the opposite side of the wheel. Pick the one that fits how your character solves problems.",[["Which type fits me?","which type fits me"],["All types","list all types"]]);
+ if(/\b(best|strongest|most op|overpowered) (genkai|ability|shiki)\b/.test(n))return R("There's no single best one. A Shiki-Genkai is strong when its techniques fit together and its user understands its rules deeply. **Smart beats strong.** For the shared Genkai: **Engetsu** is the biggest trump card, but almost nobody reaches it.",[["What is Engetsu?","what is engetsu"],["Build a Shiki-Genkai","build a genkai"]]);
+ if(/\b(can you|could you) (talk|speak|chat) (normal|normally|like a human)|\b(you('?re| are) (dumb|stupid|bad|useless))\b/.test(n))return R("I'll try. I'm best with concrete questions about Shin, like \"Can a Vitalization user fight at range?\" or \"Build me a sound Shiki-Genkai\". If I miss something, JP gets to see what people ask, so I keep getting better.",[["Topics","topics"]]);
  /* control budget */
  if(I.control.test(n)){const r=controlBudget(n);if(r)return r}
  if(/\b(what makes|how complex|complexity|too complex|how complicated)\b/.test(n))return complexAns();
@@ -365,7 +379,7 @@ function respond(q){
  if(/\bjin\b/.test(n))return typeOverview(8);
  const f=faqScore(n);if(f)return R(f[1],[["Topics","topics"],["Build a Shiki-Genkai","build a genkai"]],f[2]?[f[2],f[3]]:null);
  if(I.types.test(n))return allTypes();
- return fallback();
+ return fallback(q);
 }
 
 /* ---------- UI ---------- */
@@ -396,7 +410,7 @@ function addBot(r){const row=document.createElement("div");row.className="crow";
   if(r.chips&&r.chips.length){const c=document.createElement("div");c.className="chips2";r.chips.slice(0,6).forEach(([l,act])=>{const b=document.createElement("button");b.type="button";b.textContent=l;b.addEventListener("click",()=>{if(typeof act==="function"){if(busy)return;clearChips();addUser(l);reply(()=>act())}else ask(act,l)});c.appendChild(b)});$("#msgs").appendChild(c)}
   scrollDown();busy=false;if(pend){const[pq,pl]=pend;pend=null;ask(pq,pl)}})}
 function reply(fn){busy=true;const row=document.createElement("div");row.className="crow wait";row.innerHTML=`<span class="av">案</span><div class="m b dots"><i></i><i></i><i></i></div>`;$("#msgs").appendChild(row);scrollDown();
- setTimeout(()=>{row.remove();let r;try{r=fn()}catch(e){console.error(e);r=fallback()}addBot(r)},RM?0:260+Math.random()*220)}
+ setTimeout(()=>{row.remove();let r;try{r=fn()}catch(e){console.error(e);r=fallback("")}addBot(r)},RM?0:260+Math.random()*220)}
 let pend=null;
 function ask(q,label){q=String(q).trim();if(!q)return;if(typing)typing();if(busy){pend=[q,label];$("#cin").value="";return}clearChips();addUser(label||q);$("#cin").value="";reply(()=>respond(q))}
 window.ShinGuide={respond,ask,_C:C};
