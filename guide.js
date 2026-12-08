@@ -40,7 +40,7 @@ function entities(raw){
     if(k==="ua"&&AMB.has(a)){
       let ok=capAt(a)||quoted(a)||toks.length<=2;
       if(!ok&&a!=="in")ok=toks.length<=4||CTXW.test(n);
-      if(!ok&&a==="in")ok=/ (what is|whats|what's|explain|learn|learning|about|the) in( ability)? $/.test(n)||/ in ability /.test(n);
+      if(!ok&&a==="in")ok=/ (what is|whats|what's|explain|learn|learning|about|the|with|vs|versus|and|than|to|or) in( ability| genkai)? $/.test(n)||/ in (ability|genkai) /.test(n)||/^ in (vs|or|and) /.test(n);
       if(!ok)continue;
     }
     if(k==="type"&&a==="gin"&&!/ gin /.test(n))continue;
@@ -168,7 +168,7 @@ const USE=["You'd wrap **{t}** in and around your own body: your body itself bec
 
 /* ---------- type goals ---------- */
 const findGoal=n=>{for(const k in GOALS)if(GOALS[k].re.test(n))return k;return null};
-function goalType(g,i){C.last={k:"type",id:i};const G=GOALS[g];return R(`**${tName(i)} and ${G.n}:**\n${G.t[i]}\n\n${g==="heal"?"Healing is complicated for every type. The Genkai **Shin-Quan** lets anyone who learns it heal their own body.\n\n":""}Remember: mixing in other types costs **Control**, and weaker types give weaker results.`,[["Am I locked into melee?",`${tName(i)} am i forced to be melee`],["How mixing works","can i mix types"],["Other types and "+G.n,`which types are good at ${G.n}`]],typeLink(i))}
+function goalType(g,i){C.last={k:"type",id:i};C.lastFn={g};const G=GOALS[g];return R(`**${tName(i)} and ${G.n}:**\n${G.t[i]}\n\n${g==="heal"?"Healing is complicated for every type. The Genkai **Shin-Quan** lets anyone who learns it heal their own body.\n\n":""}Remember: mixing in other types costs **Control**, and weaker types give weaker results.`,[["Am I locked into melee?",`${tName(i)} am i forced to be melee`],["How mixing works","can i mix types"],["Other types and "+G.n,`which types are good at ${G.n}`]],typeLink(i))}
 function goalAll(g){const G=GOALS[g];const ord=[...AT.keys()].filter(i=>i!==8);return R(`**${G.n.charAt(0).toUpperCase()+G.n.slice(1)} with every type.** Many types can get there, just in different ways:\n${ord.map(i=>`• **${tName(i)}:** ${G.t[i].replace(/\*\*/g,"").split(/(?<=\.)\s/)[0]}`).join("\n")}\n• **Jin:** ${G.t[8].replace(/\*\*/g,"")}${g==="heal"?"\n\nAnd for everyone: the Genkai **Shin-Quan** heals your own body.":""}`,[["How mixing works","can i mix types"],["Which type fits me?","which type fits me"]])}
 function rolesType(i){C.last={k:"type",id:i};const t=AT[i];const pick=["range","melee","def","move","bind"];
  return R(`**No, you're not locked into one playstyle as ${t.n}.** Your type decides **how** you do things, not **what** you're allowed to do:\n${pick.map(g=>`• **${GOALS[g].n.charAt(0).toUpperCase()+GOALS[g].n.slice(1)}:** ${GOALS[g].t[i].replace(/\*\*/g,"")}`).join("\n")}\n\nOn top of that, the **Genkai** (like Ten, Gyō or Zen) work for everyone, and your **Shiki-Genkai** shapes everything. Mixing in other types is possible, it just costs Control, and weaker types give weaker results.`,[["How mixing works","can i mix types"],[t.n+" examples",`${t.n} examples`],["Build a Shiki-Genkai",()=>wsStart(null,i)]],typeLink(i))}
@@ -285,7 +285,7 @@ function fallback(q){const g=q?guesses(q):[];
 function topics(){return R(`**What do you want to know?**`,[["Shin types","list all types"],["Genkai","list genkai"],["Reservoir, Output, Control","what are reservoir output and control"],["Build a Shiki-Genkai","build a genkai"],["Check a technique","check a technique"],["Can I mix types?","can i mix types"],["The world","what is the world like"],["Rules","how do rolls work"],["Joining","how do i join"]])}
 
 /* ---------- router ---------- */
-function respond(q){
+function core(q){
  const n=norm(q);const es=entities(q);const tys=pick(es,"type"),uas=pick(es,"ua"),sts=pick(es,"stat"),ths=pick(es,"theme");
  if(/^ (cancel|stop|exit|quit|nevermind|never mind|reset) $/.test(n)){C.ws=null;return R("Okay, workshop closed. Ask me anything.",[["Topics","topics"]])}
  if(/^ (topics|menu|help|start over|options) $/.test(n))return topics();
@@ -303,7 +303,7 @@ function respond(q){
  }
  if(W&&W.step==="type"){
   if(/\bsuggest|not sure|dont know|don't know|no idea|which\b/.test(n)||UNSURE.test(n)){if(UNSURE.test(n)&&W.unsure){W.type=W.theme?bestTypes(W.theme).filter(x=>x[0]!==8)[0][0]:0;const r=W.focus?wsResult():wsAskFocus();r.text=`Okay, let's try **${tName(W.type)}** for now. You can switch any time.\n\n`+r.text;return r}W.unsure=1;return wsSuggest()}
-  if(tys.length){W.type=tys[0];return W.focus?wsResult():wsAskFocus()}
+  if(tys.length&&(n.trim().split(" ").length<=4||I.mytype.test(n))&&!I.cmp.test(n)&&!/^ (what|how|why|can|is|wait) /.test(n)){W.type=tys[0];return W.focus?wsResult():wsAskFocus()}
  }
  if(W&&W.step==="focus"&&UNSURE.test(n)){W.focus={...FOCUS.Balanced};const r=wsResult();r.text="No problem, I went with a **balanced** mix. You can change the focus any time.\n\n"+r.text;return r}
  if(W&&W.step==="focus"){const f=parseFocus(n);if(f){W.focus=f;return wsResult()}if(!/\?/.test(q)&&n.trim().split(" ").length<=8)return R(`I didn't catch the split. Try something like **"70 attack 20 defense 10 utility"**, or pick one:`,Object.keys(FOCUS).map(k=>[k,k]))}
@@ -348,7 +348,7 @@ function respond(q){
   const yes=a.id==="shu"&&i===1?"**Yes.** A Reinforcement user needs **Shu** to put Shin into a weapon or object at all, so almost every Reinforcement user learns it.":inList?`**${a.n} fits ${tName(i)} well.** ${a.short}`:`**${a.n} isn't a core pick for ${tName(i)}**, but it can still be useful depending on your Shiki-Genkai. ${a.short}`;
   return R(`${yes}\n\n**Who needs it:** ${a.who}\n**Good picks for ${tName(i)}:** ${AT[i].ua.map(id=>uaById[id].n).join(", ")}.`,[["What is "+a.n+"?",`what is ${a.n}`],[tName(i)+" in detail",`explain ${tName(i)} in detail`]],["abilities","Genkai"])}
  if(uas.length===1&&/ (is|are) .+ (a |an )?genkais? $/.test(n)){const r=uaOverview(uas[0]);r.text="**Yes, "+uaById[uas[0]].n+" is a Genkai**, one of the shared Shin abilities everyone can learn.\n\n"+r.text;return r}
- if(uas.length===1){const id=uas[0];if(I.pre.test(n)&&!/\bwhat is\b/.test(n))return uaPre(id);if(I.time.test(n))return uaPre(id);if(I.simple.test(n))return uaShort(id);return uaOverview(id)}
+ if(uas.length===1){const id=uas[0];if(I.pre.test(n)&&!/\bwhat is\b/.test(n))return uaPre(id);if(I.time.test(n)||/\bwhy\b/.test(n))return uaPre(id);if(I.simple.test(n))return uaShort(id);return uaOverview(id)}
  if(I.heal.test(n)&&!tys.length&&!ths.length&&!I.types.test(n)&&!(C.last&&C.last.k==="type"))return R(`**Healing** in Shin mostly runs through the Genkai **Shin-Quan**: heal your own body with Shin. It's very expensive and very hard to learn, but strong: cuts, bruises, broken bones, even a severed limb if the wound hasn't stayed open too long.\n\nHealing as part of a Shiki-Genkai is possible, but it gets complicated fast: that's where **Control** kicks in.`,[["What is Shin-Quan?","what is shin-quan"],["What is Control?","what is control"]],["abilities","Genkai"]);
  /* type understanding: mixing, roles, goals */
  if(/\b(mix|mixing|combine|combining|use other types?|other types|more than one type|several types|multiple types|two types|second type|locked|only use my type)\b/.test(n)&&!uas.length&&!(tys.length===1&&I.syn.test(n)&&!/mix|other types/.test(n)))return R(MIX,[["Synergies of my type",C.myType!=null?`${tName(C.myType)} synergies`:"vitalization synergies"],["What makes a technique complex?","what makes a technique complex"],["Type percentages","how do the types work"]],["types","Shin Types"]);
@@ -370,6 +370,8 @@ function respond(q){
  if(/\b(which|what) type (fits|suits|should|is good|is best|for me)\b|\bwhich type\b|\bwhat type should\b/.test(n))return R(`**Which type fits you?** Think about how your character solves problems:\n• Fights with **their own body**? Vitalization.\n• Always has **a weapon or tool**? Reinforcement.\n• **Improvises** with shapes and tools? Transformation.\n• **Prepares** and builds things? Materialization.\n• Has an **element or property** at their core? Transmutation.\n• Keeps **distance**, sets traps? Emission.\n• Uses **the environment**? Manipulation.\n• Likes **explosive power**? Catalyzation.\n• Wants **everything** and has a very versatile theme? Jin, but it's never 100% anywhere.\n\nJP decides with you in the end.`,[["Build a Shiki-Genkai","build a genkai"],["All types","list all types"]]);
  if(tys.length===1){const i=tys[0];
   if(I.mast.test(n))return mastTable(i);
+  if(C.myType!=null&&C.myType!==i&&/\b(for me|me|my|can i|could i|i still|am i)\b/.test(n)&&/\b(weak|strong|good|bad|use|still|why|how well|percent|%)\b/.test(n)){const u=C.myType,m=mast(u,i);C.last={k:"type",id:i};return R(`As **${an(tName(u)).toLowerCase()} ${tName(u)}** user you have **${m}%** ${tName(i)}${i===opp(u)?", because it sits **opposite** your type on the wheel":m===80?", because it's your **neighbour** on the wheel":""}.\n\n${m>=80?"That's strong: a perfect secondary type.":m>=60?"Usable for smaller tricks, noticeably weaker than a specialist.":"**Yes, you can still use it**, just weaker: a technique that leans on it works only at a fraction of a specialist's level, and mixing it in costs Control. Small supporting parts are fine; making it the core of your Shiki-Genkai isn't a good idea."}`,[["My full table",`i am a ${tName(u)}`],["How mixing works","can i mix types"]])}
+  if(/\bwhy\b/.test(n)&&!I.cmp.test(n))return typeDeep(i);
   if(I.ex.test(n))return typeEx(i);
   if(I.syn.test(n))return typeSyn(i);
   if(I.weak.test(n))return typeWeak(i);
@@ -396,6 +398,27 @@ function respond(q){
  if(I.types.test(n))return allTypes();
  return fallback(q);
 }
+
+/* ---------- conversation memory ---------- */
+const HIST=[];
+const nameOf=e=>e.k==="type"?AT[e.id].n:e.k==="ua"?uaById[e.id].n:e.k==="stat"?stById[e.id].n:e.k==="theme"?thById[e.id].n:null;
+const FOLLOW=/\b(it|its|it's|that|this|those|these|they|them|their|why|how|so|then|also|too|strong|good|weak|hard|easy|example|examples|compare|difference|different|vs|versus|work|works|more|else|explain|mean|use|learn|need|better|worse|op|cost|costs)\b/;
+function respond(q){
+ const n=norm(q);const W=C.ws;const raw=W&&["theme","life","check","focus","type"].includes(W.step);
+ let q2=q;const es=entities(q);const words=n.trim().split(" ").length;const prevFn=C.lastFn;C.lastFn=null;
+ if(!raw&&prevFn&&prevFn.g&&es.length===1&&es[0].k==="type"&&words<=5&&/^ (and|what about|how about|same for|also|for)\b|^ \w+ $/.test(n)){const r=goalType(prevFn.g,es[0].id);HIST.push({k:"type",id:es[0].id});return r}
+ if(!raw){
+  const last=C.last&&["type","ua","stat","theme"].includes(C.last.k)?C.last:null;
+  /* "so what's the difference" -> last two of the same kind */
+  if(!es.length&&I.cmp.test(n)&&/\b(difference|different|compare|vs|versus|better)\b/.test(n)&&HIST.length>=2){const a=HIST[HIST.length-1],b=HIST.slice(0,-1).reverse().find(x=>x.k===a.k&&x.id!==a.id);if(b)q2=`${nameOf(b)} vs ${nameOf(a)}`}
+  /* pronoun / short follow-up -> add last topic */
+  else if(!es.length&&last&&words<=12&&(FOLLOW.test(n)||words<=3)&&!I.hi.test(n)&&!/^ (topics|menu|help|cancel|reset|ok|okay|cool|nice|lol|thanks|thank you|build|random) $/.test(n)&&!/\b(join|apply|schedule|when do|session|discord|age)\b/.test(n)&&!/^ (check|build|make|create|list|show|topics|menu|start|cancel|reset|random|suggest|more ideas|more|tell me about|what are)\b/.test(n))q2=q+" "+nameOf(last);
+  /* "compare it with X" -> X + last */
+  else if(es.length===1&&last&&es[0].k===last.k&&es[0].id!==last.id&&/\b(compare|vs|versus|difference|than|better|it|that)\b/.test(n))q2=`${nameOf(last)} vs ${nameOf(es[0])}`;
+ }
+ const r=core(q2);
+ if(C.last&&["type","ua","stat","theme"].includes(C.last.k)){const t=HIST[HIST.length-1];if(!t||t.k!==C.last.k||t.id!==C.last.id){HIST.push({...C.last});if(HIST.length>6)HIST.shift()}}
+ return r}
 
 /* ---------- UI ---------- */
 const $=s=>document.querySelector(s);
