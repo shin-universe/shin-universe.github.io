@@ -1,6 +1,6 @@
 /* Shin Universe guide bot: scripted engine + chat UI. Needs guide-data.js first. */
 (function(){
-const S=window.SHIN;const{TYPES,JIN,UA,TIER,LINES,STATS,CATS,THEMES,TPL,FLAGS,FAQ}=S;
+const S=window.SHIN;const{SHIKI,TYPES,JIN,UA,TIER,LINES,STATS,CATS,THEMES,TPL,FLAGS,FAQ}=S;
 const AT=[...TYPES,JIN];/* 0-7 wheel, 8 Jin */
 const PCT=[100,80,60,40,20];
 const mast=(u,j)=>u===8?(j===8?100:80):j===8?0:PCT[Math.min(Math.abs(u-j),8-Math.abs(u-j))];
@@ -165,6 +165,19 @@ function themeAns(id){const t=thById[id];C.last={k:"theme",id};const b=bestTypes
  return R(`**${t.n} as a Shiki-Genkai**\n${t.d}\n\n**Types that fit best:** ${b.map(([i,v])=>`${tName(i)} (${STARS[v].toLowerCase()})`).join(", ")}\n\n**Some techniques:**\n${ideas.map(x=>`• ${x[3]} _(${CX[x[1]]}, ${tName(x[2])})_`).join("\n")}`,[["Build a "+t.n+" Shiki-Genkai",()=>wsStart(id,null)],["More ideas",`${t.n} genkai ideas`]])}
 const USE=["You'd wrap **{t}** in and around your own body: your body itself becomes the weapon.","You'd use **{t}** to strengthen things that already exist: weapons, gear, the environment.","You'd shape your Shin into **imitations** of {t}-related things: tools, weapons, vehicles.","You'd create **real** {t}-related objects out of Shin.","Your Shin itself takes on the **properties** of {t}.","You'd send **{t}**-flavoured Shin out, at full strength over distance, and leave it behind as traps or marks.","You'd **control** existing {t} around you. You can't create it yourself, so you need some nearby or bring your own.","You'd **amplify** existing {t} energy, or even create it, then often steer it with Manipulation.","You'd mix many types at 80%: {t} needs to be versatile enough to use them."];
 
+/* ---------- Shiki-Genkai explanations ---------- */
+function shikiAns(n,tys){C.last={k:"shiki"};const ch=[["Simple version","explain shiki genkai simply"],["Natural or forced?","can i force a shiki genkai"],["Examples","shiki genkai examples"],["Build a Shiki-Genkai","build a genkai"]];
+ if(/ genkai /.test(n.replace(/ shiki genkai /g," "))&&I.cmp.test(n))return R(SHIKI.vsg,ch,["abilities","Genkai"]);
+ if(/\b(force|forced|forcing|train|training|steer|want a specific|choose|chose|pick|decide|select|can i have|can i get a|specific)\b/.test(n))return R(SHIKI.forced,ch,["rules","The Rules"]);
+ if(/\b(natural|naturally|by itself|on its own|automatic|automatically|born with|happen)\b/.test(n))return R(SHIKI.natural,ch);
+ if(/\b(soul|connected|connection|personal|personali[sz]ed|tied|linked|why)\b/.test(n))return R(SHIKI.soul,ch);
+ if(/\b(how do i get|how to get|get my|find|discover|where does|come from|how does .* (work|form)|how do you get)\b/.test(n))return R(SHIKI.how,ch,["rules","The Rules"]);
+ if(I.ex.test(n)){const ex=markShown("shex",SHIKI.ex,4);return R(`**How a life can shape a Shiki-Genkai** (examples):\n${ex.map(([who,th])=>`• Someone who ${who} → **${th}**`).join("\n")}\n\nThese are just examples of how the soul adapts, not rules. Two people with similar lives can still end up with different themes.`,[["More examples","shiki genkai examples"],["Can I force one?","can i force a shiki genkai"],["Build a Shiki-Genkai","build a genkai"]])}
+ if(I.simple.test(n))return R(SHIKI.simple,[["In detail","what is a shiki genkai in detail"],["Examples","shiki genkai examples"]]);
+ if(tys.length||/\btypes?\b/.test(n))return R(`**Shiki-Genkai vs type:** your Shiki-Genkai decides **what** your power is about, your type decides **how** you use it.\n\nTake **plants**: a Manipulation user controls existing plants, a Materialization user creates real wood and seeds, a Catalyzation user makes plants grow explosively, a Vitalization user grows bark-like skin. Same theme, completely different fighters.`,ch,["types","Shin Types"]);
+ if(/\b(technique|techniques|abilities|moves|attacks|how many)\b/.test(n))return R(`**Theme vs techniques:** your Shiki-Genkai is the theme. Your **techniques** are what you actually do with it: one might attack, another might help you move or hide. You don't need every kind; you weight it how it fits your character. How many techniques you can hold and how complex they can be depends on your **Control**.`,[["What is Control?","what is control"],["Build a Shiki-Genkai","build a genkai"]]);
+ return R(SHIKI.deep+"\n\n**Natural or forced:** often it forms by itself from your life, but you can also force it. One player's character shocked himself for half a year in-game until lightning became his Shiki-Genkai. Either way, you build it **with JP**.",ch,["shin","Shin"])}
+
 /* ---------- Genkai workshop ---------- */
 const FOCUS={"Balanced":{atk:30,def:20,mov:20,util:20,qol:10},"Mostly attack":{atk:70,def:10,mov:10,util:10},"Tank / defense":{def:60,atk:25,util:15},"Mobility":{mov:55,atk:30,util:15},"Utility / tricks":{util:60,atk:20,mov:10,qol:10},"Support":{util:40,heal:25,def:25,qol:10},"Pure attack":{atk:100}};
 const CATW=[["atk",/\b(attack|attacks|atk|offen[sc]e|offensive|damage|dmg|kill)\b/],["def",/\b(defen[sc]e|defensive|def|tank|block|protect\w*)\b/],["mov",/\b(movement|mobility|move|moving|speed|mov)\b/],["util",/\b(utility|util|tricks?|traps?|control)\b/],["qol",/\b(qol|quality of life|quality|comfort|everyday)\b/],["heal",/\b(heal|healing|heals|support heal)\b/]];
@@ -267,6 +280,8 @@ function respond(q){
  if(W&&W.step==="done"&&(I.more.test(n)||/^ (more ideas|more|even more|other ideas|different ideas) $/.test(n)))return wsMore();
  if(/^ (build|workshop|create|make one|build one) $/.test(n))return wsStart(null,C.myType);
  if(/^ (random|surprise me|random theme) $/.test(n)){C.ws={step:"theme",theme:rnd(THEMES.filter(t=>t.gen!==false)),custom:null,type:C.myType,focus:null};return C.myType!=null?wsAskFocus():wsAskType()}
+ /* Shiki-Genkai knowledge */
+ if((/ shiki /.test(n)||/ (personal|own) (ability|power|genkai) /.test(n)||/ shikigenkai /.test(n))&&!(I.build.test(n)&&!/\b(how|can|what)\b/.test(n))&&!ths.length&&!FLAGS.some(f=>f.re.test(n))){const r=shikiAns(n,tys);if(r)return r}
  /* small talk */
  if(I.hi.test(n))return R("Hey. Ask me anything about Shin, the types, the Genkai, or let's build a Shiki-Genkai together.",[["Topics","topics"],["Build a Shiki-Genkai","build a genkai"]]);
  if(I.thx.test(n)&&n.trim().split(" ").length<=5)return R("Anytime. Anything else?",[["Topics","topics"]]);
@@ -325,6 +340,7 @@ function respond(q){
   if(L.k==="type"){if(I.ex.test(n)||I.more.test(n))return typeEx(L.id);if(I.syn.test(n))return typeSyn(L.id);if(I.simple.test(n))return typeSimple(L.id);if(I.deep.test(n)||/\bwhy\b/.test(n))return typeDeep(L.id);if(I.weak.test(n))return typeWeak(L.id)}
   if(L.k==="ua"){if(I.pre.test(n))return uaPre(L.id);if(I.simple.test(n))return uaShort(L.id);if(I.ex.test(n)||I.deep.test(n))return uaOverview(L.id)}
   if(L.k==="theme"&&(I.ex.test(n)||I.more.test(n)))return themeAns(L.id);
+  if(L.k==="shiki"){const r=shikiAns(" shiki "+n,[]);if(r&&(I.ex.test(n)||I.simple.test(n)||I.deep.test(n)||/\b(force|soul|natural|how)\b/.test(n)))return r}
   if(L.k==="stat"&&(I.ex.test(n)||I.deep.test(n)))return statAns(L.id)}
  if(/\bjin\b/.test(n))return typeOverview(8);
  const f=faqScore(n);if(f)return R(f[1],[["Topics","topics"],["Build a Shiki-Genkai","build a genkai"]],f[2]?[f[2],f[3]]:null);
