@@ -8,7 +8,7 @@ const uaById=Object.fromEntries(UA.map(a=>[a.id,a]));
 const rnd=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const CX=["","Simple","Medium","Complex","Very complex"];
-const DISC="**Remember:** I'm a scripted guide, not JP. This is a direction, not a decision. JP gives the final blessing, may ask for changes, and in the worst case it might not work the way you imagined.";
+const DISC="**Remember:** I'm only a scripted bot, not JP. I can't make a finished Shiki-Genkai for you, only give you a direction and ideas. JP gives the final blessing, may ask for changes, and in the worst case it might not work the way you imagined. You have to be okay with that risk.";
 
 /* ---------- text helpers ---------- */
 const norm=s=>(" "+String(s).toLowerCase().replace(/[ä]/g,"a").replace(/[ö]/g,"o").replace(/[ü]/g,"u").replace(/ß/g,"ss").replace(/[ōō]/g,"o").replace(/ū/g,"u").replace(/[’`´]/g,"'").replace(/[^a-z0-9%'&\- ]+/g," ").replace(/-/g," ").replace(/\s+/g," ").trim()+" ");
@@ -154,7 +154,7 @@ function controlBudget(n){const m=[...n.matchAll(/(\d+)\s*(very complex|very com
  const v=pts<=12?"That's in the range of a **normal Shin fighter**.":pts<=20?"That's **above average**: you'd need good Control.":pts<=34?"That needs **very high Control**, like a really strong user.":"That's **more than even a very strong user** would usually hold.";
  return R(`**Rough Control check** for ${list(parts)}:\n≈ **${pts} points** (simple 1, medium 3, complex 5, very complex 8).\n${v}\n\n**Orientation from JP:** a normal user could have about 1 really complicated technique, **or** 8 simple ones, **or** 1 simple + 2 medium + 1 somewhat complicated. A very strong user could have about 7 medium, **or** 30 simple, **or** 4 very complicated ones.\n\nThis point scale is **unofficial**: it's just my way of comparing. JP decides what your character can hold.`,[["What makes a technique complex?","what makes a technique complex"],["What is Control?","what is control"]])}
 function complexAns(){return R(`**What makes a technique complex?** Every extra effect, condition or behaviour costs Control.\n\n• **Simple:** one clear effect. Throw a shard of glass. Harden your fist.\n• **Medium:** two effects, or one effect with a twist. Glass shards that also stick where they land.\n• **Complex:** several effects, chaining, areas, conditions. Shards that stick, then explode one after another on your command.\n\nThe classic example: dropping a bolt of lightning is fairly simple. A bolt that then **chains** from enemy to enemy **and** shocks them is much harder.\n\n**Output** is a different thing: it decides how **strong** a technique can get, not how complex.`,[["Control check","i want 3 simple 2 medium 1 complex"],["What is Output?","what is output"]])}
-function catsAns(){return R(`**A good ability set usually covers several roles:**\n${CATS.map(c=>`• **${c[1]}** ${c[2]}: ${c[3]}`).join("\n")}\n\nYou don't need all six, but an ability that's **only** attack leaves you dead or stuck. Most strong kits have attack, something for defense **or** movement, and some utility. If your Shiki-Genkai has no defense, Genkai like **Ten** (later Kar and Ken) fill the gap. Healing gets complicated fast, and that's where **Control** kicks in.`,[["Build a Shiki-Genkai","build a genkai"],["What is Control?","what is control"]])}
+function catsAns(){return R(`**Roles a technique can have:**\n${CATS.map(c=>`• **${c[1]}** ${c[2]}: ${c[3]}`).join("\n")}\n\n**Not every Shiki-Genkai needs all of these.** You weight it yourself: one character puts 90% into attack with a single utility trick, another is all about movement, another is a pure support. These categories are just a way to think about it. If your Shiki-Genkai has no defense, Genkai like **Ten** (later Kar and Ken) fill the gap. Healing gets complicated fast, and that's where **Control** kicks in.`,[["Build a Shiki-Genkai","build a genkai"],["What is Control?","what is control"]])}
 
 /* themes */
 const thById=Object.fromEntries(THEMES.map(t=>[t.id,t]));
@@ -166,8 +166,17 @@ function themeAns(id){const t=thById[id];C.last={k:"theme",id};const b=bestTypes
 const USE=["You'd wrap **{t}** in and around your own body: your body itself becomes the weapon.","You'd use **{t}** to strengthen things that already exist: weapons, gear, the environment.","You'd shape your Shin into **imitations** of {t}-related things: tools, weapons, vehicles.","You'd create **real** {t}-related objects out of Shin.","Your Shin itself takes on the **properties** of {t}.","You'd send **{t}**-flavoured Shin out, at full strength over distance, and leave it behind as traps or marks.","You'd **control** existing {t} around you. You can't create it yourself, so you need some nearby or bring your own.","You'd **amplify** existing {t} energy, or even create it, then often steer it with Manipulation.","You'd mix many types at 80%: {t} needs to be versatile enough to use them."];
 
 /* ---------- Genkai workshop ---------- */
-function wsStart(themeId,type){C.ws={step:"theme",theme:themeId?thById[themeId]:null,custom:null,type:type??null};
- if(C.ws.theme&&C.ws.type!=null)return wsResult();
+const FOCUS={"Balanced":{atk:30,def:20,mov:20,util:20,qol:10},"Mostly attack":{atk:70,def:10,mov:10,util:10},"Tank / defense":{def:60,atk:25,util:15},"Mobility":{mov:55,atk:30,util:15},"Utility / tricks":{util:60,atk:20,mov:10,qol:10},"Support":{util:40,heal:25,def:25,qol:10},"Pure attack":{atk:100}};
+const CATW=[["atk",/\b(attack|attacks|atk|offen[sc]e|offensive|damage|dmg|kill)\b/],["def",/\b(defen[sc]e|defensive|def|tank|block|protect\w*)\b/],["mov",/\b(movement|mobility|move|moving|speed|mov)\b/],["util",/\b(utility|util|tricks?|traps?|control)\b/],["qol",/\b(qol|quality of life|quality|comfort|everyday)\b/],["heal",/\b(heal|healing|heals|support heal)\b/]];
+function parseFocus(n){for(const k in FOCUS)if(norm(k)===n)return{...FOCUS[k]};
+ const w={};const re=/(\d{1,3})\s*%?\s*([a-z ]{2,22}?)(?=\s*\d|\s*$| and | , )/g;let m;const txt=n.replace(/[,]/g," ");
+ for(const part of txt.split(/\b(?=\d)/)){const num=part.match(/^(\d{1,3})/);if(!num)continue;for(const[c,r]of CATW)if(r.test(" "+part+" ")){w[c]=(w[c]||0)+ +num[1];break}}
+ if(!Object.keys(w).length){for(const[c,r]of CATW)if(r.test(n))w[c]=50;if(/\bmostly\b|\bonly\b|\bpure\b/.test(n)){const k=Object.keys(w)[0];if(k)w[k]=90}}
+ return Object.keys(w).length?w:null}
+const focusTxt=f=>Object.entries(f).sort((a,b)=>b[1]-a[1]).map(([c,v])=>`${CATS.find(x=>x[0]===c)[1]} ${Math.round(v/Object.values(f).reduce((a,b)=>a+b,0)*100)}%`).join(" · ");
+function wsAskFocus(){C.ws.step="focus";return R(`**Step 3: what should your Shiki-Genkai focus on?**\nNot every Shiki-Genkai needs attack, defense, movement, utility **and** quality of life. You decide the weighting: maybe 90% attack and one small utility trick, maybe all about mobility. Pick a direction, or type your own split, like **"60 attack 30 movement 10 utility"**.`,[...Object.keys(FOCUS).map(k=>[k,k]),["Skip",()=>{C.ws.focus={...FOCUS.Balanced};return wsResult()}]])}
+function wsStart(themeId,type){C.ws={step:"theme",theme:themeId?thById[themeId]:null,custom:null,type:type??null,focus:null};
+ if(C.ws.theme&&C.ws.type!=null)return wsAskFocus();
  if(C.ws.theme)return wsAskType();
  const sm=shuffle(THEMES.filter(t=>t.gen!==false)).slice(0,4);
  return R(`**Shiki-Genkai workshop.** Let's build a direction together.\n\n**Step 1:** what's your **core theme**? One word or a short idea: paper, chains, sound, rust, cards... Remember, the theme isn't one attack, it's what all your techniques grow out of, and it should fit your character.${type!=null?`\n(Your type: **${tName(type)}**.)`:""}`,[...sm.map(t=>[t.n,t.n]),["Random theme","random"],["Cancel","cancel"]])}
@@ -182,24 +191,27 @@ function genIdeas(u,count,seenKey){const th=C.ws.theme,tn=(th?th.n:C.ws.custom).
  if(th)pool=th.ideas.map(x=>({cat:x[0],x}));
  const gen=!th||th.gen!==false;
  if(gen){const baseTypes=u===8?bestTypes(th||{fit:"2 2 2 2 2 2 2 2 2"}).slice(0,3).map(x=>x[0]).filter(i=>i!==8):[u,...neigh(u)];
-  baseTypes.forEach((bt,ix)=>{for(const c of["atk","def","mov","util","qol"]){const tp=TPL[bt][c];pool.push({cat:c,x:[c,tp[0]+(ix?0:0),bt,tp[1]],gen:true})}})}
+  baseTypes.forEach(bt=>{for(const c of["atk","def","mov","util","qol"]){const tp=TPL[bt][c];pool.push({cat:c,x:[c,tp[0],bt,tp[1]],gen:true})}})}
+ pool.push({cat:"heal",x:["heal",3,u===8?0:u,"Use {t} to close wounds or ease pain. Healing gets complicated fast: Control decides how far this can go."],gen:true});
+ const f=C.ws.focus||FOCUS.Balanced;const tot=Object.values(f).reduce((a,b)=>a+b,0);
+ let alloc=Object.entries(f).map(([c,v])=>[c,v/tot*count]).sort((a,b)=>b[1]-a[1]);
+ let slots=alloc.map(([c,v])=>[c,Math.floor(v)]);let left=count-slots.reduce((a,b)=>a+b[1],0);
+ alloc.map(([c,v],i)=>[i,v-Math.floor(v)]).sort((a,b)=>b[1]-a[1]).forEach(([i])=>{if(left>0){slots[i][1]++;left--}});
+ slots.forEach(sl=>{if(sl[1]===0&&f[sl[0]]>=8)sl[1]=1});
  const sc=o=>mast(u,o.x[2])+(o.gen?(th?-35:0):0)+Math.random()*25;
  const used=C.shown[seenKey]||(C.shown[seenKey]=new Set());
- let cand=pool.filter(o=>!used.has(o.x[3]));if(cand.length<count){used.clear();cand=pool}
- cand.sort((a,b)=>sc(b)-sc(a));
- const out=[],cats=new Set();for(const o of cand){if(out.length>=count)break;if(cats.has(o.cat)&&cats.size<5&&cand.some(z=>!cats.has(z.cat)&&!out.includes(z)))continue;out.push(o);cats.add(o.cat)}
- for(const o of cand){if(out.length>=count)break;if(!out.includes(o))out.push(o)}
- out.forEach(o=>used.add(o.x[3]));
+ const out=[];
+ for(const[c,k]of slots){if(!k)continue;let cand=pool.filter(o=>o.cat===c&&!out.includes(o));cand.forEach(o=>o.s=sc(o)-(used.has(o.x[3])?200:0));cand.sort((a,b)=>b.s-a.s);cand.slice(0,k).forEach(o=>{out.push(o);used.add(o.x[3])})}
  const order=["atk","def","mov","util","qol","heal"];out.sort((a,b)=>order.indexOf(a.cat)-order.indexOf(b.cat));
  return out.map(o=>`**${CATS.find(c=>c[0]===o.cat)[1]}** ${ideaLine(o.x,u,tn).slice(2)}`)}
 function wsResult(){const w=C.ws;w.step="done";const u=w.type,th=w.theme,tn=th?th.n:w.custom;C.myType=u;
  const fit=th?fitArr(th)[u]:2;const t=AT[u];
  const nb=u===8?"all eight types at 80%":`${neigh(u).map(tName).join(" and ")} (80%)`;
- const ideas=genIdeas(u,6,"ws");
+ const ideas=genIdeas(u,6,"ws");if(!w.focus)w.focus={...FOCUS.Balanced};
  const recs=new Set(t.ua.slice(0,3));if(th&&!th.ideas.some(x=>x[0]==="def"))recs.add("ten");if(u===1)recs.add("shu");
  const cxTip=u===8?"As a Jin user you can mix freely, but every mix still costs Control.":"";
- return R(`**${tn} × ${t.n}** · fit: **${STARS[fit]}**\n${USE[u].replace(/\{t\}/g,tn.toLowerCase())}${fit<=1?`\n\nHonestly: ${tn} and ${t.n} don't click naturally. It's possible, but you'll lean on weaker types. ${th?"Better fits: "+bestTypes(th).filter(x=>x[1]>=2).slice(0,3).map(x=>tName(x[0])).join(", ")+".":""}`:""}\n\n**Your helpers:** ${nb}.\n\n**Technique ideas:**\n${ideas.join("\n")}\n\n**Genkai worth learning:** ${[...recs].map(id=>uaById[id].n).join(", ")}.\n**Control:** a normal fighter might take one complex idea from here, or several simple ones. ${cxTip}\n\n${DISC}`,[["More ideas","more ideas"],["Check my own technique","check a technique"],["Try another type",()=>{C.ws.step="type";return wsAskType()}],["New theme",()=>wsStart(null,null)]])}
-function wsMore(){const w=C.ws;if(!w||w.type==null)return null;const tn=w.theme?w.theme.n:w.custom;return R(`**More ${tn} × ${tName(w.type)} ideas:**\n${genIdeas(w.type,5,"ws").join("\n")}\n\nMix and match. A good kit covers attack plus defense or movement, plus some utility.`,[["Even more","more ideas"],["Check my own technique","check a technique"],["New theme",()=>wsStart(null,null)]])}
+ return R(`**${tn} × ${t.n}** · fit: **${STARS[fit]}**\n${USE[u].replace(/\{t\}/g,tn.toLowerCase())}${fit<=1?`\n\nHonestly: ${tn} and ${t.n} don't click naturally. It's possible, but you'll lean on weaker types. ${th?"Better fits: "+bestTypes(th).filter(x=>x[1]>=2).slice(0,3).map(x=>tName(x[0])).join(", ")+".":""}`:""}\n\n**Your helpers:** ${nb}.\n\n**Your focus:** ${focusTxt(w.focus||FOCUS.Balanced)}\n**Technique ideas** (examples to inspire you, not a finished kit):\n${ideas.join("\n")}\n\nYou don't need every category. Weight it however fits your character, and swap out anything you don't like.\n\n**Genkai worth learning:** ${[...recs].map(id=>uaById[id].n).join(", ")}.\n**Control:** a normal fighter might take one complex idea from here, or several simple ones. ${cxTip}\n\n${DISC}`,[["More ideas","more ideas"],["Change focus",()=>wsAskFocus()],["Check my own technique","check a technique"],["Try another type",()=>{C.ws.step="type";return wsAskType()}],["New theme",()=>wsStart(null,null)]])}
+function wsMore(){const w=C.ws;if(!w||w.type==null)return null;const tn=w.theme?w.theme.n:w.custom;return R(`**More ${tn} × ${tName(w.type)} ideas** (focus: ${focusTxt(w.focus||FOCUS.Balanced)}):\n${genIdeas(w.type,5,"ws").join("\n")}\n\nJust inspiration. Keep what fits, drop the rest.`,[["Even more","more ideas"],["Change focus",()=>wsAskFocus()],["Check my own technique","check a technique"],["New theme",()=>wsStart(null,null)]])}
 function customTheme(q){let s=norm(q).trim().replace(/\b(my|theme|genkai|shiki|is|it'?s|its|i want|i'd like|i would like|maybe|something like|something with|about|a|an|the|to be|with|like|power|ability)\b/g," ").replace(/\s+/g," ").trim();if(!s)return null;s=s.split(" ").slice(0,3).join(" ");return s.charAt(0).toUpperCase()+s.slice(1)}
 
 /* ---------- technique check ---------- */
@@ -242,18 +254,19 @@ function respond(q){
  if(W&&W.step==="check"){W.step=W.type!=null?"done":"theme";if(!/^ (cancel|no) $/.test(n))return checkTech(q)}
  if(/^ check (a|my|an) (technique|ability|idea) $/.test(n)){if(!C.ws)C.ws={step:"check",theme:null,custom:null,type:C.myType};else C.ws.step="check";return R(`**Describe your technique** in a sentence or two: what it does, how it works, any conditions. Example: "I throw glass shards that stick where they land and explode when I snap my fingers."`,[["Cancel","cancel"]])}
  if(W&&W.step==="theme"){
-  if(I.random.test(n)){W.theme=rnd(THEMES.filter(t=>t.gen!==false));return W.type!=null?wsResult():wsAskType()}
+  if(I.random.test(n)){W.theme=rnd(THEMES.filter(t=>t.gen!==false));return W.type!=null?(W.focus?wsResult():wsAskFocus()):wsAskType()}
   const fl=FLAGS.filter(f=>f.re.test(n));
-  if(ths.length){W.theme=thById[ths[0]];if(tys.length&&W.type==null)W.type=tys[0];return W.type!=null?wsResult():wsAskType()}
-  if(!I.build.test(n)&&n.trim().split(" ").length<=6&&!/\?/.test(q)&&!/^ (what|how|why|can|is|are|does|do|who|when|where|list|show|tell|explain|which) /.test(n)&&!/ (genkais?|types?|abilities|rules|join) $/.test(n)){const ct=customTheme(q);if(ct){W.custom=ct;W.theme=null;if(fl.length){const r=wsAskType();r.text=`⚠ **${fl[0].n}** is a red flag: ${fl[0].why} ${fl[0].fix}\n\n`+r.text;return r}return W.type!=null?wsResult():wsAskType()}}
+  if(ths.length){W.theme=thById[ths[0]];if(tys.length&&W.type==null)W.type=tys[0];return W.type!=null?(W.focus?wsResult():wsAskFocus()):wsAskType()}
+  if(!I.build.test(n)&&n.trim().split(" ").length<=6&&!/\?/.test(q)&&!/^ (what|how|why|can|is|are|does|do|who|when|where|list|show|tell|explain|which) /.test(n)&&!/ (genkais?|types?|abilities|rules|join) $/.test(n)){const ct=customTheme(q);if(ct){W.custom=ct;W.theme=null;if(fl.length){const r=wsAskType();r.text=`⚠ **${fl[0].n}** is a red flag: ${fl[0].why} ${fl[0].fix}\n\n`+r.text;return r}return W.type!=null?(W.focus?wsResult():wsAskFocus()):wsAskType()}}
  }
  if(W&&W.step==="type"){
   if(/\bsuggest|not sure|dont know|don't know|no idea|which\b/.test(n))return wsSuggest();
-  if(tys.length){W.type=tys[0];return wsResult()}
+  if(tys.length){W.type=tys[0];return W.focus?wsResult():wsAskFocus()}
  }
+ if(W&&W.step==="focus"){const f=parseFocus(n);if(f){W.focus=f;return wsResult()}if(!/\?/.test(q)&&n.trim().split(" ").length<=8)return R(`I didn't catch the split. Try something like **"70 attack 20 defense 10 utility"**, or pick one:`,Object.keys(FOCUS).map(k=>[k,k]))}
  if(W&&W.step==="done"&&(I.more.test(n)||/^ (more ideas|more|even more|other ideas|different ideas) $/.test(n)))return wsMore();
  if(/^ (build|workshop|create|make one|build one) $/.test(n))return wsStart(null,C.myType);
- if(/^ (random|surprise me|random theme) $/.test(n)){C.ws={step:"theme",theme:rnd(THEMES.filter(t=>t.gen!==false)),custom:null,type:C.myType};return C.myType!=null?wsResult():wsAskType()}
+ if(/^ (random|surprise me|random theme) $/.test(n)){C.ws={step:"theme",theme:rnd(THEMES.filter(t=>t.gen!==false)),custom:null,type:C.myType,focus:null};return C.myType!=null?wsAskFocus():wsAskType()}
  /* small talk */
  if(I.hi.test(n))return R("Hey. Ask me anything about Shin, the types, the Genkai, or let's build a Shiki-Genkai together.",[["Topics","topics"],["Build a Shiki-Genkai","build a genkai"]]);
  if(I.thx.test(n)&&n.trim().split(" ").length<=5)return R("Anytime. Anything else?",[["Topics","topics"]]);
@@ -265,7 +278,7 @@ function respond(q){
  if(fl.length||(I.check.test(n)&&/\b(genkai|ability|technique|power|shin|attack|move)\b/.test(n)&&n.trim().split(" ").length>5))return checkTech(q);
  if(/ genkai /.test(n)&&/ shiki /.test(n)&&I.cmp.test(n))return R(S.FAQ.find(f=>f[0][0]==="genkai vs shiki")[1],[["All Genkai","list genkai"],["Build a Shiki-Genkai","build a genkai"]],["abilities","Genkai"]);
  /* "my genkai is X" */
- {const m=n.match(/\bmy (genkai|shiki genkai|theme|ability|power) (is|would be|will be|should be) (.+?) $/);if(m&&!tys.length&&!uas.length){if(ths.length)return wsStart(ths[0],C.myType);const ct=customTheme(m[3]);if(ct){C.ws={step:"type",theme:null,custom:ct,type:C.myType};return C.myType!=null?wsResult():wsAskType()}}}
+ {const m=n.match(/\bmy (genkai|shiki genkai|theme|ability|power) (is|would be|will be|should be) (.+?) $/);if(m&&!tys.length&&!uas.length){if(ths.length)return wsStart(ths[0],C.myType);const ct=customTheme(m[3]);if(ct){C.ws={step:"type",theme:null,custom:ct,type:C.myType};return C.myType!=null?wsAskFocus():wsAskType()}}}
  /* build */
  if(I.build.test(n)&&!uas.length)return wsStart(ths[0]||null,tys.length?tys[0]:null);
  /* my type */
